@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Static Playlist Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Static Playlist Player</h1>
+    </div>
+  </header>
+
+  <main>
+    <section class="info-section">
+      <h2>음악 데이터</h2>
+      <p>전체 곡 수: <strong id="songCount">314</strong>곡</p>
+    </section>
+
+    <section class="source-section">
+      <h2>전체 음악 목록</h2>
+      <p class="section-desc">재생 리스트에 넣고 싶은 음악을 체크한 뒤 추가 버튼을 누르세요.</p>
+
+      <div class="button-area">
+        <button type="button" id="addSelectedBtn">재생 리스트에 추가</button>
+        <button type="button" id="clearCheckedBtn" class="sub-button">선택 해제</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">선택</th>
+              <th scope="col">곡 제목</th>
+              <th scope="col">가수</th>
+              <th scope="col">링크</th>
+            </tr>
+          </thead>
+          <tbody id="sourceTableBody">
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">APARECIUM</td>
+            <td class="artist">KIMMUSEUM</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=p5YjEc9cGtU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=p5YjEc9cGtU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">On the street (feat. ASH ISLAND)</td>
+            <td class="artist">Leellamarz</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=oPVxdNe1hrk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=oPVxdNe1hrk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">사랑이 아닌 단어로 사랑을 말해요</td>
+            <td class="artist">siso(시소)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=3OKyfaHCWWc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=3OKyfaHCWWc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Think About You</td>
+            <td class="artist">PATEKO, Jayci Yucca, Kid Wine</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HcOuoNgrhFg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HcOuoNgrhFg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Last Flower</td>
+            <td class="artist">AIRI KANNA</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=QXbykPTLXuc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=QXbykPTLXuc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">LETTER</td>
+            <td class="artist">YdBB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=AKOe_kCI-_I" target="_blank" rel="noopener">https://music.youtube.com/watch?v=AKOe_kCI-_I</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The knight who can&#x27;t die and the silk cradle</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=sNYW4GE8jgk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=sNYW4GE8jgk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">NO PAIN</td>
+            <td class="artist">Silica Gel</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=U31mUH2DnWk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=U31mUH2DnWk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Highlight</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=L5Ba-pp3Qw0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=L5Ba-pp3Qw0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Haze</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ev6TZSAV9_s" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ev6TZSAV9_s</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Discord</td>
+            <td class="artist">QWER</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=-kcZNuFYnns" target="_blank" rel="noopener">https://music.youtube.com/watch?v=-kcZNuFYnns</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Hi Bully</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=7BcyVANDWP4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=7BcyVANDWP4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Rose Blossom</td>
+            <td class="artist">H1-KEY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Na_sJ7XtDl0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Na_sJ7XtDl0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Flowering</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=P_XFQBMjp2o" target="_blank" rel="noopener">https://music.youtube.com/watch?v=P_XFQBMjp2o</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Night View</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=zEDWt602kgo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=zEDWt602kgo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Shut Down</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=pgEwGdCuw6I" target="_blank" rel="noopener">https://music.youtube.com/watch?v=pgEwGdCuw6I</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">26</td>
+            <td class="artist">YOUNHA</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=eUqwF1-jjwQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=eUqwF1-jjwQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Firepoem</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=k-p1Wfk-HDs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=k-p1Wfk-HDs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Rolling Rolling</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=aDigLsVgz18" target="_blank" rel="noopener">https://music.youtube.com/watch?v=aDigLsVgz18</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Jogging</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=aFWyy3qmEqs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=aFWyy3qmEqs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Dawn Star</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_PqM-cFJy7Y" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_PqM-cFJy7Y</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">T.B.H (고민중독)</td>
+            <td class="artist">QWER</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=pbELDkeLdho" target="_blank" rel="noopener">https://music.youtube.com/watch?v=pbELDkeLdho</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Daydream</td>
+            <td class="artist">YdBB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HxUAHHWboYc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HxUAHHWboYc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Love is Dangerous</td>
+            <td class="artist">TOUCHED</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=x3IcrWIcZVM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=x3IcrWIcZVM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Highway</td>
+            <td class="artist">Ha Hyun Sang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=DzZRp3tHqPs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=DzZRp3tHqPs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Just 10 centimeters (딱 10CM만)</td>
+            <td class="artist">10CM, BIG Naughty</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=YF4zktyi4YY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=YF4zktyi4YY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Voyage (항해)</td>
+            <td class="artist">WINTER</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=dl03pRvsVHE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=dl03pRvsVHE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">When you alone (혹시 세상에 혼자 남겨진 것 같다면)</td>
+            <td class="artist">Woody</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=0-540ojDS1s" target="_blank" rel="noopener">https://music.youtube.com/watch?v=0-540ojDS1s</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I stan U</td>
+            <td class="artist">IU</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_ZfT3M6ZKEM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_ZfT3M6ZKEM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Expression of Love (Our Secret Diary X LUCY) (애정표현 (말하고 싶은 비밀 X LUCY))</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=1Kng2dr0Zuk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=1Kng2dr0Zuk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">한 페이지가 될 수 있게 Time of Our Life</td>
+            <td class="artist">DAY6</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=-9fC6oDFl5k" target="_blank" rel="noopener">https://music.youtube.com/watch?v=-9fC6oDFl5k</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Bam Yang Gang (밤양갱)</td>
+            <td class="artist">BIBI</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=cvQQEs4TDGM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=cvQQEs4TDGM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Rhapsody of Sadness</td>
+            <td class="artist">Lim Jae Hyun</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=TyCYGCCD6iQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=TyCYGCCD6iQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Cocktail Love</td>
+            <td class="artist">KyoungSeo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=nuYf7eZar2w" target="_blank" rel="noopener">https://music.youtube.com/watch?v=nuYf7eZar2w</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Let&#x27;s Say Goodbye</td>
+            <td class="artist">Parc Jae Jung</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=AMg1locCoN0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=AMg1locCoN0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Dance Monkey</td>
+            <td class="artist">Tones And I</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Hx4nWW9z0ig" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Hx4nWW9z0ig</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">혜성</td>
+            <td class="artist">윤하 (Younha/ユンナ)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZnR0JiQGxRE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZnR0JiQGxRE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Counting Stars</td>
+            <td class="artist">OneRepublic</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_GWKkqNoyEA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_GWKkqNoyEA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Drag Me Down</td>
+            <td class="artist">One Direction</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=TN5Ye9pQhlM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=TN5Ye9pQhlM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">History</td>
+            <td class="artist">One Direction</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=UF8_w8jGkbM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=UF8_w8jGkbM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">One Thing</td>
+            <td class="artist">One Direction</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=mpdIaUzG1RQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=mpdIaUzG1RQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">첫 키스에 내 심장은 120BPM</td>
+            <td class="artist">KyoungSeo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=kp-gVJ7XJV4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=kp-gVJ7XJV4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Journey For Myself (나에게로 떠나는 여행)</td>
+            <td class="artist">Jeong Eun Ji</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=MS2slOoHRa0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=MS2slOoHRa0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Voyage (항해)</td>
+            <td class="artist">KIM SEJEONG</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ubBPflQnvN4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ubBPflQnvN4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">소나기 DOWNPOUR</td>
+            <td class="artist">아이오아이 (I.O.I)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=smbyQ-ID39w" target="_blank" rel="noopener">https://music.youtube.com/watch?v=smbyQ-ID39w</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Flower Way (Prod. By ZICO) (꽃길 (Prod. By ZICO))</td>
+            <td class="artist">SEJEONG</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=OYqYPK3jaWg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=OYqYPK3jaWg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Believer</td>
+            <td class="artist">Imagine Dragons</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Kx7B-XvmFtE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Kx7B-XvmFtE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">comethru</td>
+            <td class="artist">Jeremy Zucker</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=X1R7SrjI_o8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=X1R7SrjI_o8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">24/7, 365</td>
+            <td class="artist">elijah woods</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ugalSs8B6XI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ugalSs8B6XI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Me And My Broken Heart</td>
+            <td class="artist">Rixton</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ooE8Og_tWgk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ooE8Og_tWgk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">This Is Me</td>
+            <td class="artist">Keala Settle, The Greatest Showman Ensemble</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=kbo0XwwLFks" target="_blank" rel="noopener">https://music.youtube.com/watch?v=kbo0XwwLFks</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Greatest Show</td>
+            <td class="artist">Hugh Jackman, Keala Settle, Zac Efron, Zendaya</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=w8OyrhaR0kA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=w8OyrhaR0kA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">A Sky Full of Stars</td>
+            <td class="artist">Taron Egerton</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=WEBMU9HSChg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=WEBMU9HSChg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Steal The Show</td>
+            <td class="artist">Lauv</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=SzQG_qK4LVo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=SzQG_qK4LVo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Another Night Passing By</td>
+            <td class="artist">PATEKO, Jayci yucca, Kid Wine</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=NYEL4dtI4Ow" target="_blank" rel="noopener">https://music.youtube.com/watch?v=NYEL4dtI4Ow</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Hopefully sky (feat.Hareem) (하늘바라기 (feat. Hareem)</td>
+            <td class="artist">Jeong Eun Ji</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=7ss66oI_6uA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=7ss66oI_6uA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">NIGHT DANCER</td>
+            <td class="artist">imase</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=0t0HtFYjcU8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=0t0HtFYjcU8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Overdose</td>
+            <td class="artist">なとり</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=dtN5DJ9Gvh4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=dtN5DJ9Gvh4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Pretender</td>
+            <td class="artist">Official Hige Dandism</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=37W7Y2RRyiM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=37W7Y2RRyiM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">LADY</td>
+            <td class="artist">Kenshi Yonezu</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Qg5Gov_dTSY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Qg5Gov_dTSY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Someone Like You</td>
+            <td class="artist">Adele</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=XqoanTj5pNY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=XqoanTj5pNY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Time-Bomb</td>
+            <td class="artist">All Time Low</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=-HBhhLZkdMQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=-HBhhLZkdMQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">On My Way</td>
+            <td class="artist">Sabrina Carpenter, Farruko, Alan Walker</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZM8rAsTT7yE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZM8rAsTT7yE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Drum</td>
+            <td class="artist">Alan Walker</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=wpgrZqwWuQw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=wpgrZqwWuQw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">BE ! (Prod. PEEJAY &amp; Slom) (feat. Paloalto &amp; lIlBOI)</td>
+            <td class="artist">sokodomo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=tKKk3jgjaMo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=tKKk3jgjaMo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">MERRY-GO-ROUND (Prod. Slom) (feat. Zion.T &amp; Wonstein)</td>
+            <td class="artist">sokodomo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=3laLavGghc0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=3laLavGghc0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">아카네 리제 - 가면 무도회 Cover.</td>
+            <td class="artist">Akane Lize</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=25jJCjbK9D8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=25jJCjbK9D8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">나라는 것 (Mrs. GREEN APPLE) / 아카네 리제 Cover</td>
+            <td class="artist">아카네 리제 AKANE LIZE</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=lbBbNysWWCo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=lbBbNysWWCo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Hit on Shot</td>
+            <td class="artist">AIRI KANNA, Akane Lize</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=n3olyokZ5Ak" target="_blank" rel="noopener">https://music.youtube.com/watch?v=n3olyokZ5Ak</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">아카네 리제-창귀 Cover.</td>
+            <td class="artist">리제 노래 아카이브</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=GaRAC068JsE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=GaRAC068JsE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">CHANGGWI</td>
+            <td class="artist">AHN YE EUN</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=62ZYtjO8c3Y" target="_blank" rel="noopener">https://music.youtube.com/watch?v=62ZYtjO8c3Y</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Butterfly</td>
+            <td class="artist">Loveholics</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=328gn6sbld8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=328gn6sbld8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">어떻게 이별까지 사랑하겠어, 널 사랑하는 거지(How can I love the heartbreak, you&#x27;re the one I love)</td>
+            <td class="artist">AKMU</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=KczYjTVrK_o" target="_blank" rel="noopener">https://music.youtube.com/watch?v=KczYjTVrK_o</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Officially Missing You</td>
+            <td class="artist">긱스</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=O4ZZJ_ek2gs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=O4ZZJ_ek2gs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Johnny (feat. Dynamicduo)</td>
+            <td class="artist">Primary</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=VX7w5fwdMkI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=VX7w5fwdMkI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Aqua Man</td>
+            <td class="artist">Beenzino</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=08h8u8Z9iJQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=08h8u8Z9iJQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Story of someone I know (아는사람 얘기)</td>
+            <td class="artist">San E</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=RF32rudhICE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=RF32rudhICE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Sweet Child O&#x27; Mine</td>
+            <td class="artist">Guns N&#x27; Roses</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=oMfMUfgjiLg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=oMfMUfgjiLg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Pain</td>
+            <td class="artist">Ha Hyun Sang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=FxbNqs-V4zo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=FxbNqs-V4zo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Last Of The Real Ones</td>
+            <td class="artist">Fall Out Boy</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=vV2rvrqlWL8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=vV2rvrqlWL8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Lemon</td>
+            <td class="artist">Kenshi Yonezu</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZRKw-WVar6Y" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZRKw-WVar6Y</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">ベテルギウス - BETELGEUSE</td>
+            <td class="artist">Yuuri</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=fQ_dw6_ZYx0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=fQ_dw6_ZYx0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Armageddon</td>
+            <td class="artist">aespa</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=BfI89YxNzVY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=BfI89YxNzVY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">夜に駆ける</td>
+            <td class="artist">YOASOBI</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=mJ1N7-HyH1A" target="_blank" rel="noopener">https://music.youtube.com/watch?v=mJ1N7-HyH1A</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Chandelier</td>
+            <td class="artist">Sia</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=uzaYLK3k0DQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=uzaYLK3k0DQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Stereo Hearts (feat. Adam Levine)</td>
+            <td class="artist">Gym Class Heroes</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=SiRJw4f_ufc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=SiRJw4f_ufc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">2002</td>
+            <td class="artist">Anne-Marie</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ee2mcqcGL_c" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ee2mcqcGL_c</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I Like Me Better</td>
+            <td class="artist">Lauv</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=LAY_SbcqVcs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=LAY_SbcqVcs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">YOUTH</td>
+            <td class="artist">Troye Sivan</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=AKSZoUANY10" target="_blank" rel="noopener">https://music.youtube.com/watch?v=AKSZoUANY10</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Bad Habits</td>
+            <td class="artist">Ed Sheeran</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=hJWSZDJb-W4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=hJWSZDJb-W4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Paris in the Rain</td>
+            <td class="artist">Lauv</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=GwGfHjOnwsI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=GwGfHjOnwsI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Mean It</td>
+            <td class="artist">Lauv, LANY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=FfC5JqDXmlQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=FfC5JqDXmlQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Perfect</td>
+            <td class="artist">Ed Sheeran</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ORrFJ63nlcA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ORrFJ63nlcA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">누구 없소(No One) ft. B.I</td>
+            <td class="artist">LeeHi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HzI31KhV9WU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HzI31KhV9WU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">한숨(Breathe)</td>
+            <td class="artist">LeeHi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=JsaW-lHELYo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=JsaW-lHELYo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Rose</td>
+            <td class="artist">LeeHi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=cQT2zI6Y0VA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=cQT2zI6Y0VA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">GOTTASADAE (가라사대)</td>
+            <td class="artist">BewhY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=avHNlNfarYw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=avHNlNfarYw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Day Day (feat. Jay Park) (feat. Jay Park)</td>
+            <td class="artist">BewhY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=AMWOLv4Y_0Y" target="_blank" rel="noopener">https://music.youtube.com/watch?v=AMWOLv4Y_0Y</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Rainy day (feat. ASH ISLAND &amp; Skinny Brown)</td>
+            <td class="artist">PATEKO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Ep6o9_n0taU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Ep6o9_n0taU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">OHAYO MY NIGHT</td>
+            <td class="artist">D-Hack, PATEKO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=9Unrl9Yi55s" target="_blank" rel="noopener">https://music.youtube.com/watch?v=9Unrl9Yi55s</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">After a few summers (My love X TOIL, Gist) (몇 번의 여름 (여름날 우리 X TOIL, Gist))</td>
+            <td class="artist">TOIL, Gist</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=YqPCzTSgXZo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=YqPCzTSgXZo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">When You Miss Me</td>
+            <td class="artist">PATEKO, Kid Wine</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=-SLjX0u4_Qw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=-SLjX0u4_Qw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Way Back Home</td>
+            <td class="artist">SHAUN</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=1rP7ziPDDt0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=1rP7ziPDDt0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Give Love</td>
+            <td class="artist">AKMU</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_bWN1LYQHvI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_bWN1LYQHvI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">A midsummer night&#x27;s sweetness (한여름밤의 꿀)</td>
+            <td class="artist">San E</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=FWZoL39oFlQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=FWZoL39oFlQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">폰서트 Phonecert</td>
+            <td class="artist">10cm</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=txi3VEdStJ4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=txi3VEdStJ4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Boat</td>
+            <td class="artist">george</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=vm3T2sdeIOY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=vm3T2sdeIOY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">옥탑방 (Rooftop)</td>
+            <td class="artist">N.Flying</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=49cyaEDTd5I" target="_blank" rel="noopener">https://music.youtube.com/watch?v=49cyaEDTd5I</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Wi Ing Wi Ing</td>
+            <td class="artist">HYUKOH</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=bVrW1eDMtL8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=bVrW1eDMtL8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">KICK BACK</td>
+            <td class="artist">Kenshi Yonezu</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=5ICmO8CqdUY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=5ICmO8CqdUY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I Love...</td>
+            <td class="artist">Official Hige Dandism</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=YTaX7BWlk9g" target="_blank" rel="noopener">https://music.youtube.com/watch?v=YTaX7BWlk9g</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">マリーゴールド - Marigold</td>
+            <td class="artist">aimyon</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=UbxtCV8nXnA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=UbxtCV8nXnA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">상사화</td>
+            <td class="artist">안예은</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HO5qyBu56c0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HO5qyBu56c0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">빈 하늘에 불꽃을 그린다 (Vocal 별은)</td>
+            <td class="artist">민쇼크 MEANSHOCK</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=DIH2NCtpuDY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=DIH2NCtpuDY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">One Small Day</td>
+            <td class="artist">PATEKO, Jayci yucca (제이씨 유카), Kid Wine</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Fdztqh4MQS8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Fdztqh4MQS8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Burning Sunset</td>
+            <td class="artist">Ha Hyun Sang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=bMcvgUqWbn4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=bMcvgUqWbn4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">HAPPY</td>
+            <td class="artist">DAY6</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=l-H4QHLC-Uc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=l-H4QHLC-Uc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Goodbye (feat. Paul Blanco)</td>
+            <td class="artist">ASH ISLAND</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=dP8gC3FYpis" target="_blank" rel="noopener">https://music.youtube.com/watch?v=dP8gC3FYpis</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Call Me Maybe</td>
+            <td class="artist">Carly Rae Jepsen</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=AQTwWYsrBb8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=AQTwWYsrBb8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Try Everything</td>
+            <td class="artist">Shakira</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=jZY7f6iSjaM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=jZY7f6iSjaM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">It Takes Time (feat. Colde)</td>
+            <td class="artist">Loco</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=2QtEmG8uT2Y" target="_blank" rel="noopener">https://music.youtube.com/watch?v=2QtEmG8uT2Y</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">곡예사</td>
+            <td class="artist">조광일</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=CQ_HMxbJtCA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=CQ_HMxbJtCA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Wake Up (Prod. CODE KUNST)</td>
+            <td class="artist">Gaeko, OUREALGOAT, SINCE, Ahn Byeong Woong, Tabber, Gwangil Jo, and CODE KUNST</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=DwaPnZLO8jI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=DwaPnZLO8jI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I&#x27;m Sick(아퍼) , NO:EL, C JAMM) (feat. Kid Milli, Lil tachi &amp; Kim Seungmin)</td>
+            <td class="artist">GIRIBOY(기리보이)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=veRIGU--tec" target="_blank" rel="noopener">https://music.youtube.com/watch?v=veRIGU--tec</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">붕붕 Boong-Boong (Prod. GroovyRoom) (feat. Sik-K)</td>
+            <td class="artist">김하온 (HAON)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=xLuwg23DmW0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=xLuwg23DmW0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Siren Remix (Feat. UNEDUCATED KID, Paul Blanco) (사이렌 Remix ) (feat. UNEDUCATED KID &amp; Paul Blanco)</td>
+            <td class="artist">Homies</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Bbl3qPS9x4o" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Bbl3qPS9x4o</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">01. 쏘아 – 하하 X MINO (HAHA X MINO)</td>
+            <td class="artist">Michael Cheung</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=9HL7vH6pBqs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=9HL7vH6pBqs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Corea Ura (만세)</td>
+            <td class="artist">Yang Se Hyung X BewhY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=vO-3osa-rV8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=vO-3osa-rV8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Like (feat. LeeHi)</td>
+            <td class="artist">Yoo Jae Suk &amp; DOK2</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=fH7Q-WoGWFM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=fH7Q-WoGWFM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">아카네 리제-Drowning Cover.(악어의 놀이터2 콘서트)</td>
+            <td class="artist">Akane Lize</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=nZuA8cQP66A" target="_blank" rel="noopener">https://music.youtube.com/watch?v=nZuA8cQP66A</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">아카네 리제-ケセラセラ(케세라세라) Cover.(2)</td>
+            <td class="artist">리제 노래 아카이브</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=BOHxECW-KvQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=BOHxECW-KvQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">02. 당신의 밤</td>
+            <td class="artist">Michael Cheung</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=WAj-FtVIrKM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=WAj-FtVIrKM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">BAND</td>
+            <td class="artist">창모 CHANGMO, Hash Swan, ASH ISLAND, 김효은 Keem Hyo-Eun</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=bsgBUM2Mnsw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=bsgBUM2Mnsw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">METEOR</td>
+            <td class="artist">CHANGMO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_50jtkDnObw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_50jtkDnObw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">flex</td>
+            <td class="artist">GIRIBOY, Kid Milli, NO:EL, Swings</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=kOSsoCgsFvg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=kOSsoCgsFvg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">시차 (We Are) (feat. 로꼬 &amp; GRAY)</td>
+            <td class="artist">우원재</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=pJ-IGZKyfpU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=pJ-IGZKyfpU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">바코드 Bar Code (Prod. GroovyRoom)</td>
+            <td class="artist">HAON, VINXEN</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=gT1tTt61zJg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=gT1tTt61zJg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">GO HIGH (Prod. by CODE KUNST)</td>
+            <td class="artist">이영지 Lee Young Ji</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=2WhHrXon6Bg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=2WhHrXon6Bg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Snow (Prod. by GIRIBOY)</td>
+            <td class="artist">Lil tachi, HOTCHKISS</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=-ZZ90fD86ok" target="_blank" rel="noopener">https://music.youtube.com/watch?v=-ZZ90fD86ok</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I&#x27;m Sick (Band Ver.) (Feat. Young B, YUNHWAY, Lil tachi, Han Yo Han, JUSTHIS, Swings) (아퍼 (Band Ver.) )</td>
+            <td class="artist">Young B, YUNHWAY, Lil Tachi, Han Yo-han</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Af1Pi45RHAE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Af1Pi45RHAE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">We Higher (Prod. GroovyRoom)</td>
+            <td class="artist">GroovyRoom, lIlBOI, Blase, Roh Yun Ha</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=NMd7u0TEWHU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=NMd7u0TEWHU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Traffic Control(교통정리) ) (feat. HEIZE)</td>
+            <td class="artist">GIRIBOY(기리보이)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=1x6pcgRXmPs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=1x6pcgRXmPs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">연결고리#힙합 YGGR#Hip Hop</td>
+            <td class="artist">BOBBY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HCfrXa4SyjM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HCfrXa4SyjM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Roots (Prod. GroovyRoom) (feat. JUSTHIS &amp; GroovyRoom)</td>
+            <td class="artist">Khundi Panda</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=R2c5v0iJbgk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=R2c5v0iJbgk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Beauty of Void (Prod. GroovyRoom) (feat. Jessi, JUSTHIS &amp; GroovyRoom)</td>
+            <td class="artist">MUSHVENOM</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=UvxWLsEMXpw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=UvxWLsEMXpw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">TROUBLE (Prod. Slom) (feat. Slom)</td>
+            <td class="artist">Don Mills, Northfacegawd, sokodomo, Khakii</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=gXdr_rW6w1E" target="_blank" rel="noopener">https://music.youtube.com/watch?v=gXdr_rW6w1E</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">BREATHE (Prod. GRAY) (feat. MINO &amp; GRAY)</td>
+            <td class="artist">Anandelight, unofficialboyy, BE′O, Geegooin</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=GsRvatDunN8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=GsRvatDunN8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Thorn (Prod. CODE KUNST)</td>
+            <td class="artist">Gwangil Jo, Gaeko, JUSTHIS, and CODE KUNST</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ncz51z9TKBI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ncz51z9TKBI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Meeting is easy, parting is hard (Prod. TOIL) (feat. Leellamarz)</td>
+            <td class="artist">Basick</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=BxfGh2xy7a4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=BxfGh2xy7a4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">MBTI (Prod. GRAY) (feat. Coogie &amp; Loco)</td>
+            <td class="artist">BE′O</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=v2LE9NqQykc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=v2LE9NqQykc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Dissonance (Prod. GRAY) (feat. AKMU)</td>
+            <td class="artist">Mudd the student</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=yU05gNCDeVE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=yU05gNCDeVE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">SUPERBEEWHY (Prod. by BewhY) (feat. BewhY)</td>
+            <td class="artist">SUPERBEE</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=d3oqjZUmvwQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=d3oqjZUmvwQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">02. 레옹 (Leon) – 이유 갓지(GOD G) 않은 이유 (박명수, 아이유) (Park Myung Soo, IU)</td>
+            <td class="artist">Michael Cheung</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=lNeI3rP71bE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=lNeI3rP71bE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">As I Say (2020 Live Ver.) (말하는 대로 (2020 Live Ver.))</td>
+            <td class="artist">Sagging Snail</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=x3jmrOIldTY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=x3jmrOIldTY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">오대천왕 - 멋진헛간 (가사)</td>
+            <td class="artist">박영빈</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=IKpb_bmfnFI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=IKpb_bmfnFI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">03. $ponser – 으뜨거따시 (Eutteugeottasi) (하하, 자이언티) (HaHa, Zion.T)</td>
+            <td class="artist">Michael Cheung</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZFSnG0q0-T8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZFSnG0q0-T8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">아름다운 나라 - 타비 Cover(05.30)</td>
+            <td class="artist">Arahashi Tabi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=3GNl_oFADAc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=3GNl_oFADAc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Voyage</td>
+            <td class="artist">YdBB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZVahl89nxEU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZVahl89nxEU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Centuries</td>
+            <td class="artist">Fall Out Boy</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=dfk6i41GCNo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=dfk6i41GCNo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Turtle Ship Remix Version (feat. G2, B-Free, Okasian &amp; ZICO)</td>
+            <td class="artist">팔로알토</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HAmYFOoEs1c" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HAmYFOoEs1c</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Run with Me</td>
+            <td class="artist">선우정아 sunwoojunga</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=0q6DR6EiPPo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=0q6DR6EiPPo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">NAN CHUN</td>
+            <td class="artist">SE SO NEON</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=jITtvlqyxr0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=jITtvlqyxr0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Hold my hand (내 손을 잡아)</td>
+            <td class="artist">IU</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=r_-GQjN9Tpc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=r_-GQjN9Tpc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">TOMBOY</td>
+            <td class="artist">HYUKOH</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=zC8RrOA0spo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=zC8RrOA0spo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Slightly Tipsy (She is My Type♡ X SANDEUL) (취기를 빌려 (취향저격 그녀 X 산들))</td>
+            <td class="artist">SANDEUL</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=2COAu1l6hUQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=2COAu1l6hUQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Boogie Man</td>
+            <td class="artist">LUCY</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HLMekAvGvOE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HLMekAvGvOE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Karma</td>
+            <td class="artist">Dareharu</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=B5CDl20DMYA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=B5CDl20DMYA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Beyond Love (Feat. 10CM) (정이라고 하자 ) (feat. 10CM)</td>
+            <td class="artist">BIG Naughty</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=OlXr5YD-MWA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=OlXr5YD-MWA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Bad</td>
+            <td class="artist">Christopher</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=lJZve3zkD6Y" target="_blank" rel="noopener">https://music.youtube.com/watch?v=lJZve3zkD6Y</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I′MMA DO (feat. WOO, Keem Hyo-Eun, Nucksal &amp; Huckleberry P)</td>
+            <td class="artist">YUMDDA, Deepflow, Paloalto, The Quiett</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=A5nzvyP6Zd8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=A5nzvyP6Zd8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">MY WAY (Prod. R.Tee)</td>
+            <td class="artist">JUSTHIS, R. Tee, DON MALIK, Huh</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=R8R-wc4lqc8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=R8R-wc4lqc8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">IndiGO</td>
+            <td class="artist">JUSTHIS(저스디스), Kid Milli, NO:EL, Young B(영비)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=mYHaPeUrEr8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=mYHaPeUrEr8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Dali, Van, Picasso</td>
+            <td class="artist">Beenzino</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=TcbC9nJBlLc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=TcbC9nJBlLc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">NOT SORRY (Prod. by Slom) (feat. pH-1)</td>
+            <td class="artist">Lee Young Ji</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=mMrefw3xMEM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=mMrefw3xMEM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Let Me Love My Youth</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=I0Hu7PRF4j0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=I0Hu7PRF4j0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Seasonal Crime (feat. Saebit)</td>
+            <td class="artist">Miiro</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=WIocal5GNWw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=WIocal5GNWw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">화;월 (花月)</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=0xyLF9fl0ts" target="_blank" rel="noopener">https://music.youtube.com/watch?v=0xyLF9fl0ts</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">화월 (火越)</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=QUxlL-6S9Tw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=QUxlL-6S9Tw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">해어화 (解語花)</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=MAHqHuSqyK0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=MAHqHuSqyK0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">낙원 (楽園)</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=sxYPDfo7pAw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=sxYPDfo7pAw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">별의 노래</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=NU0LL553Rj0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=NU0LL553Rj0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">낙원 (楽園) (Piano Ver.)</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=CAB0Ra8Sxu8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=CAB0Ra8Sxu8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Springdream</td>
+            <td class="artist">Neneko Mashiro</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=YmSBbbqadrE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=YmSBbbqadrE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Goldfish</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=x3LMXUzDhXg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=x3LMXUzDhXg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Don&#x27;t be afraid to fall</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ukfML42qmjE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ukfML42qmjE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">가을 우체국 앞에서</td>
+            <td class="artist">윤도현</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=z72EtIyqTrk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=z72EtIyqTrk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">혜성</td>
+            <td class="artist">Younha</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=LuqRkCDTMBY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=LuqRkCDTMBY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">나에게로 떠나는 여행</td>
+            <td class="artist">버즈</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=w7adx_CuApw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=w7adx_CuApw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Home Sweet Home</td>
+            <td class="artist">Car, the garden</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ctS0kU2k4HE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ctS0kU2k4HE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Episode</td>
+            <td class="artist">Lee Mujin</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=5YbJ6ftft4k" target="_blank" rel="noopener">https://music.youtube.com/watch?v=5YbJ6ftft4k</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">踊り子 - odoriko</td>
+            <td class="artist">Vaundy</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=CnlMTBwsBHs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=CnlMTBwsBHs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Forest</td>
+            <td class="artist">최유리</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=8kQH_bBMrMQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=8kQH_bBMrMQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Full Bloom</td>
+            <td class="artist">Ahn Ye Eun</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=lxIO5m_4FKU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=lxIO5m_4FKU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I Don’t Think That I Like Her</td>
+            <td class="artist">Charlie Puth</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=R12op-QMC0E" target="_blank" rel="noopener">https://music.youtube.com/watch?v=R12op-QMC0E</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Birthday</td>
+            <td class="artist">Anne-Marie</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=quATUrxXq0k" target="_blank" rel="noopener">https://music.youtube.com/watch?v=quATUrxXq0k</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">STAY</td>
+            <td class="artist">The Kid LAROI, Justin Bieber</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=XfEMj-z3TtA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=XfEMj-z3TtA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Tiny Riot</td>
+            <td class="artist">Sam Ryder</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=UyebyTbqFMY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=UyebyTbqFMY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Englishman In New York</td>
+            <td class="artist">Sting</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=hgGlDovNMog" target="_blank" rel="noopener">https://music.youtube.com/watch?v=hgGlDovNMog</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Tomorrow (feat. GIRIBOY &amp; BIG Naughty)</td>
+            <td class="artist">lIlBOI</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=O0U7RQL1rOk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=O0U7RQL1rOk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Song</td>
+            <td class="artist">Zion.T</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=8T46xgyUUe4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=8T46xgyUUe4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">晩餐歌 - Bansanka</td>
+            <td class="artist">tuki.</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=CjaM8qWzssk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=CjaM8qWzssk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Cut Cut Cut (feat. Nucksal &amp; Huckleberry P)</td>
+            <td class="artist">Deepflow</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=VnvsUTXe_FU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=VnvsUTXe_FU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Don&#x27;t Look Back in Anger</td>
+            <td class="artist">Oasis</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_94N8yWvxeI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_94N8yWvxeI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">残酷な天使のテーゼ - Zankoku na Tenshi no Thesis</td>
+            <td class="artist">Yoko Takahashi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=xyVatKhd4s4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=xyVatKhd4s4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">ONE AND A HALF (일과 이분의 일)</td>
+            <td class="artist">Chuu</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=OgieEREVbA8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=OgieEREVbA8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Red Knot</td>
+            <td class="artist">Ahn Ye Eun</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=B61nm9OHt5A" target="_blank" rel="noopener">https://music.youtube.com/watch?v=B61nm9OHt5A</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Skrr (feat. GISELLE)</td>
+            <td class="artist">HAON</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Yc4gp6oeN7k" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Yc4gp6oeN7k</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Square (2017)</td>
+            <td class="artist">Yerin Baek</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_ZkUb7iIOqQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_ZkUb7iIOqQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Bye bye my blue</td>
+            <td class="artist">Yerin Baek</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=tiFpz-FxSJg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=tiFpz-FxSJg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">0310</td>
+            <td class="artist">Yerin Baek</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=lgjudfWgB24" target="_blank" rel="noopener">https://music.youtube.com/watch?v=lgjudfWgB24</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">우주를 건너 Across the universe</td>
+            <td class="artist">Yerin Baek</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=L0b8hTHXHho" target="_blank" rel="noopener">https://music.youtube.com/watch?v=L0b8hTHXHho</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">가까운 듯 먼 그대여 (Closely Far Away)</td>
+            <td class="artist">카더가든 (Car, the Garden)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=2VkWaOOF4Rc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=2VkWaOOF4Rc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">그때 그 아인</td>
+            <td class="artist">Feel Kim</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=yiQRVXBPUKc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=yiQRVXBPUKc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Grown Ups</td>
+            <td class="artist">Sondia</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=f2Pee5hnO-E" target="_blank" rel="noopener">https://music.youtube.com/watch?v=f2Pee5hnO-E</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">33</td>
+            <td class="artist">LEE CHANGSUB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=WIZyME1UyHk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=WIZyME1UyHk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Yanghwa BRDG</td>
+            <td class="artist">Zion.T</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=yP459cBS4f0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=yP459cBS4f0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">for lovers who hesitate(주저하는 연인들을 위해)</td>
+            <td class="artist">JANNABI</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=t8P-zdkoeJA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=t8P-zdkoeJA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">HOLO</td>
+            <td class="artist">LeeHi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=jKif0JIC7LE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=jKif0JIC7LE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">나는 반딧불</td>
+            <td class="artist">중식이</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Fi44YHwV7eg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Fi44YHwV7eg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I&#x27;m Not The Only One</td>
+            <td class="artist">Sam Smith, TAEYEON</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=kFMEPgdjhRo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=kFMEPgdjhRo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Fly-day Chinatown</td>
+            <td class="artist">Yasuha</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=hci81q8Q49Q" target="_blank" rel="noopener">https://music.youtube.com/watch?v=hci81q8Q49Q</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Complex (feat. ZICO)</td>
+            <td class="artist">BE&#x27;O</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_o95QXtNqAI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_o95QXtNqAI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">High Hopes</td>
+            <td class="artist">Panic! At The Disco</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=GJY8OMJXRAk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=GJY8OMJXRAk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">唱 - Show</td>
+            <td class="artist">Ado</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=VJDbgtc692k" target="_blank" rel="noopener">https://music.youtube.com/watch?v=VJDbgtc692k</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Villain</td>
+            <td class="artist">Stella Jang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=eWSrYT9zC-s" target="_blank" rel="noopener">https://music.youtube.com/watch?v=eWSrYT9zC-s</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Propose</td>
+            <td class="artist">Lee Mujin</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=zdvCLe5fvDc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=zdvCLe5fvDc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Isn’t That Good?</td>
+            <td class="artist">YdBB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Z5sx7Zj5gKE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Z5sx7Zj5gKE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Shape of You</td>
+            <td class="artist">Ed Sheeran</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ah4jxqEUekI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ah4jxqEUekI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">bad guy</td>
+            <td class="artist">Billie Eilish</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZD6rXLXZOEI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZD6rXLXZOEI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">34+35</td>
+            <td class="artist">Ariana Grande</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=NplFevPlYDI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=NplFevPlYDI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">7 rings</td>
+            <td class="artist">Ariana Grande</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=XZ868t23Pb4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=XZ868t23Pb4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Dystopia</td>
+            <td class="artist">ONE OK ROCK</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=WHfpvWNByVA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=WHfpvWNByVA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Phoenix</td>
+            <td class="artist">Fall Out Boy</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=03RBInXFMP0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=03RBInXFMP0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">wish</td>
+            <td class="artist">CHANGMO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=M2qpnwmpipI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=M2qpnwmpipI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Sailing</td>
+            <td class="artist">AHN YE EUN</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=4LGvGMJKKKU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=4LGvGMJKKKU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">When I Was Your Man</td>
+            <td class="artist">Bruno Mars</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=th92jw2CFOA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=th92jw2CFOA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Popular Song</td>
+            <td class="artist">MIKA, Ariana Grande</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=F7CWxFayXxk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=F7CWxFayXxk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Butterfly (Play 크리스티나, 이승열, 호란, 알렉스, 박기영, 웨일, 정순용, 미키, 혜원, 장은아)</td>
+            <td class="artist">Loveholics</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=eNN6ha8pSL4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=eNN6ha8pSL4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Creep</td>
+            <td class="artist">Radiohead</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=9RfVp-GhKfs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=9RfVp-GhKfs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Pisces</td>
+            <td class="artist">Yerin Baek</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=r0jCjd-IAu0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=r0jCjd-IAu0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">우산 Umbrella</td>
+            <td class="artist">윤하 Yoonha</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Wqv_bpW6iPk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Wqv_bpW6iPk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">2 days into college</td>
+            <td class="artist">Aimee Carty</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=wAfzEva5dh0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=wAfzEva5dh0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">vampire</td>
+            <td class="artist">Olivia Rodrigo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=aHmg0jsmNhg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=aHmg0jsmNhg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I Am You, You Are Me (Our Secret Diary X LEE SEOYEON) (너는 나 나는 너 (말하고 싶은 비밀 X 이서연 (프로미스나인)))</td>
+            <td class="artist">LEE SEOYEON</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=oodiKfrbcdQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=oodiKfrbcdQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">オトナブルー</td>
+            <td class="artist">NEW SCHOOL LEADERS</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ur3KtkN4o0k" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ur3KtkN4o0k</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">愛を伝えたいだとか - Ai Wo Tsutaetaidatoka</td>
+            <td class="artist">aimyon</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=TSGOZyt2iDI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=TSGOZyt2iDI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">ハルノヒ - Harunohi</td>
+            <td class="artist">aimyon</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Po2Ujyn8SXE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Po2Ujyn8SXE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">カワキヲアメク - Kawakiwoameku</td>
+            <td class="artist">minami</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=gxp3R7l1iSk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=gxp3R7l1iSk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">しわあわせ - Shiwaawase</td>
+            <td class="artist">Vaundy</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Xay0HJ4LsNc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Xay0HJ4LsNc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Lost</td>
+            <td class="artist">Frank Ocean</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=J3DWAJGaf7o" target="_blank" rel="noopener">https://music.youtube.com/watch?v=J3DWAJGaf7o</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Touch The Sky (feat. Lupe Fiasco)</td>
+            <td class="artist">Kanye West</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=B95OUKk7alM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=B95OUKk7alM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Forest (수피 樹皮)</td>
+            <td class="artist">Lucia</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HjdWQWiWorg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HjdWQWiWorg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Horangsuwolga(2021) (호랑수월가)</td>
+            <td class="artist">Ujoo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=dX4D69_CxjA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=dX4D69_CxjA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">붉은장미</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=FWOjxybny4s" target="_blank" rel="noopener">https://music.youtube.com/watch?v=FWOjxybny4s</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">let it go ! (daisy)</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=4As3c3CVOBg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=4As3c3CVOBg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">逆夢 - Sakayume</td>
+            <td class="artist">King Gnu</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=LHEpM9KuaJM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=LHEpM9KuaJM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Teeth</td>
+            <td class="artist">5 Seconds of Summer</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=5bpPtbp13Uc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=5bpPtbp13Uc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Monster Forest (feat. DovIvI)</td>
+            <td class="artist">Miiro</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=FDJDNuY23vw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=FDJDNuY23vw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Soldier</td>
+            <td class="artist">Samantha Jade</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=8Ca3bhUP4uI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=8Ca3bhUP4uI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Under</td>
+            <td class="artist">Alex Hepburn</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=OxnEQJIuT44" target="_blank" rel="noopener">https://music.youtube.com/watch?v=OxnEQJIuT44</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Never Really Over</td>
+            <td class="artist">Katy Perry</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Qyth9wE7pvc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Qyth9wE7pvc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Señorita</td>
+            <td class="artist">Shawn Mendes, Camila Cabello</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=VKC_hzJ3jzg" target="_blank" rel="noopener">https://music.youtube.com/watch?v=VKC_hzJ3jzg</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I Really Want to Stay at Your House</td>
+            <td class="artist">Samuel Kim, Lorien</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=9B0yX0UIN9M" target="_blank" rel="noopener">https://music.youtube.com/watch?v=9B0yX0UIN9M</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Not a Dream</td>
+            <td class="artist">Song Sohee</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=3MlfsZAoOLE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=3MlfsZAoOLE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Extinction</td>
+            <td class="artist">THORNAPPLE</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=SofLeIX-xro" target="_blank" rel="noopener">https://music.youtube.com/watch?v=SofLeIX-xro</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Secret Garden (비밀의 화원)</td>
+            <td class="artist">IU</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=eGXJs7zOHC4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=eGXJs7zOHC4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Flashlight (From &quot;Pitch Perfect 2&quot; Soundtrack)</td>
+            <td class="artist">Jessie J</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=pJxuD9fiibM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=pJxuD9fiibM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Bleeding Love</td>
+            <td class="artist">Leona Lewis</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=wfipx3OkFuo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=wfipx3OkFuo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Kill Bill</td>
+            <td class="artist">SZA</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=lcX37Pzobxw" target="_blank" rel="noopener">https://music.youtube.com/watch?v=lcX37Pzobxw</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">騙シ愛 - Damashiai</td>
+            <td class="artist">tuki.</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=W_UGrgookx0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=W_UGrgookx0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">For the gone(with ELLE KOREA) (사라진 모든 것들에게(with ELLE KOREA))</td>
+            <td class="artist">CODE KUNST, CHOI JUNG HOON of JANNABI, Simon Dominic</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=XeR5lk8pPRU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=XeR5lk8pPRU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Subtitle</td>
+            <td class="artist">OFFICIAL HIGE DANDISM</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=xiuOSWPsIyM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=xiuOSWPsIyM</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">The Compass</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Xoqf8CZ12u8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Xoqf8CZ12u8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">CAN&#x27;T KEEP SMILING!</td>
+            <td class="artist">YdBB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZrM3gxtdBBs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZrM3gxtdBBs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Amateur</td>
+            <td class="artist">Mido and Falasol</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=JWCP5xLibfA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=JWCP5xLibfA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Blue Rock</td>
+            <td class="artist">It′s</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=FG1mYbVByMA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=FG1mYbVByMA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">SAY!</td>
+            <td class="artist">It′s</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=V5OXbVlnxic" target="_blank" rel="noopener">https://music.youtube.com/watch?v=V5OXbVlnxic</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">형</td>
+            <td class="artist">노라조 (Norazo)</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=aGvTFU7NP8I" target="_blank" rel="noopener">https://music.youtube.com/watch?v=aGvTFU7NP8I</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">텔레파시</td>
+            <td class="artist">Younha</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=8uhTBC3xmJI" target="_blank" rel="noopener">https://music.youtube.com/watch?v=8uhTBC3xmJI</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">空唄 - Sorauta</td>
+            <td class="artist">Kentaro feat. Yuna</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=BIL21F_HwgY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=BIL21F_HwgY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">真夜中のドア〜stay with me - Mayonaka no Door~stay with me</td>
+            <td class="artist">Miki Matsubara</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZS6p32gX_yk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZS6p32gX_yk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">WALKMAN</td>
+            <td class="artist">Stella Jang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=0_yVZ_yEhCk" target="_blank" rel="noopener">https://music.youtube.com/watch?v=0_yVZ_yEhCk</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Angel Fruit (Bayton Version)</td>
+            <td class="artist">Waveendz</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Ju2MuOh26x4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Ju2MuOh26x4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">We′re no different</td>
+            <td class="artist">UmYull</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=OR0loARBwZE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=OR0loARBwZE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Wa;volution</td>
+            <td class="artist">UmYull</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=WNbtXklKFI4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=WNbtXklKFI4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">레이나 - うたたね (선잠) | [TEXTED] Leina - utatane | 가사 (Lyrics) | 딩고뮤직 | DingoMusic</td>
+            <td class="artist">레이나</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=sHEJ8jf0c6E" target="_blank" rel="noopener">https://music.youtube.com/watch?v=sHEJ8jf0c6E</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Can I Be Me?</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=YdgNV83YwtA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=YdgNV83YwtA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Combust</td>
+            <td class="artist">Lauv</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=M1vXYPbVYrU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=M1vXYPbVYrU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">ILLUSION (feat. Yun Joung Lee)</td>
+            <td class="artist">sokodomo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=I8OmvFXQjo0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=I8OmvFXQjo0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">WALKIE TALKIE</td>
+            <td class="artist">sokodomo &amp; Night Tempo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=3hqig6mkekY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=3hqig6mkekY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">BLINK (feat. Crush)</td>
+            <td class="artist">sokodomo</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=rlPsKIlQ8OY" target="_blank" rel="noopener">https://music.youtube.com/watch?v=rlPsKIlQ8OY</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Landing in Love</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Snyan1_jGWc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Snyan1_jGWc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">I&#x27;m happy</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=YRRKU4nGxT8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=YRRKU4nGxT8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Mama Lisa</td>
+            <td class="artist">Swervy</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=qiOb2rDgIgs" target="_blank" rel="noopener">https://music.youtube.com/watch?v=qiOb2rDgIgs</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Fishbowl</td>
+            <td class="artist">Woo Ye Rin</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=yvl_YUkCxZ4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=yvl_YUkCxZ4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Goodbye, My Summer</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=1mZEQl8q3w4" target="_blank" rel="noopener">https://music.youtube.com/watch?v=1mZEQl8q3w4</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">神っぽいな(신 같네) / 하나코 나나 COVER</td>
+            <td class="artist">하나코 나나 HANAKO NANA</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_C4t1yi0WDQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_C4t1yi0WDQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">ただ君に晴れ</td>
+            <td class="artist">ヨルシカ</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=ZdzoLCLliW0" target="_blank" rel="noopener">https://music.youtube.com/watch?v=ZdzoLCLliW0</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Ashes of a Burning Heart</td>
+            <td class="artist">우예린</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=4PFMtagzPCc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=4PFMtagzPCc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">宿命 - Shukumei</td>
+            <td class="artist">Official Hige Dandism</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=NGDi89A5FcU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=NGDi89A5FcU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">水平線 - Suiheisen</td>
+            <td class="artist">back number</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=c_mVwBCLBCE" target="_blank" rel="noopener">https://music.youtube.com/watch?v=c_mVwBCLBCE</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">JANE DOE</td>
+            <td class="artist">Kenshi Yonezu, Hikaru Utada</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=6AR6Oc0-4NQ" target="_blank" rel="noopener">https://music.youtube.com/watch?v=6AR6Oc0-4NQ</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">悪魔の子 - Akuma no Ko</td>
+            <td class="artist">Ai Higuchi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=tdzsOODJiX8" target="_blank" rel="noopener">https://music.youtube.com/watch?v=tdzsOODJiX8</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Orange, You’re Not a Joke to Me!</td>
+            <td class="artist">Stella Jang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=Rsz_z15mLII" target="_blank" rel="noopener">https://music.youtube.com/watch?v=Rsz_z15mLII</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Empire State Of Mind (feat. Alicia Keys)</td>
+            <td class="artist">JAŸ-Z</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=_ydMlTassYc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=_ydMlTassYc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">TICK TOCK (Prod. by ZICO, Crush) (feat. ZICO)</td>
+            <td class="artist">HAON, Nosun, Raf Sandou, Marv, and Jung Junhyuk</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HLTQoCRBfxc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HLTQoCRBfxc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">MIRROR</td>
+            <td class="artist">HANRORO</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=7wPlU3zNEpo" target="_blank" rel="noopener">https://music.youtube.com/watch?v=7wPlU3zNEpo</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">ONCE</td>
+            <td class="artist">YdBB</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=vyTiHwIK2LU" target="_blank" rel="noopener">https://music.youtube.com/watch?v=vyTiHwIK2LU</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Onward (지금부터)</td>
+            <td class="artist">Hebi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=HTpvx5eEw28" target="_blank" rel="noopener">https://music.youtube.com/watch?v=HTpvx5eEw28</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">출항 [抜錨(발묘) / 나나호시 관현악단 ナナホシ管弦楽団] ㅣ아카네 리제(Akane Lize) 【COVER】</td>
+            <td class="artist">아카네 리제 AKANE LIZE</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=R_B4tmy2DVA" target="_blank" rel="noopener">https://music.youtube.com/watch?v=R_B4tmy2DVA</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">My Ceiling Disappeared</td>
+            <td class="artist">Stella Jang</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=rok2YK_D6Oc" target="_blank" rel="noopener">https://music.youtube.com/watch?v=rok2YK_D6Oc</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Be I</td>
+            <td class="artist">Hebi</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=wa58LYVlY_s" target="_blank" rel="noopener">https://music.youtube.com/watch?v=wa58LYVlY_s</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Your Letter</td>
+            <td class="artist">LEE SUHYUN</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=6Eo_wssvm2Q" target="_blank" rel="noopener">https://music.youtube.com/watch?v=6Eo_wssvm2Q</a>
+            </td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" name="sourceMusic"></td>
+            <td class="song-title">Stellar Stellar - [星街すいせい] ㅣ아카네 리제(Akane Lize) 【COVER】</td>
+            <td class="artist">아카네 리제 AKANE LIZE</td>
+            <td class="link-cell">
+              <a href="https://music.youtube.com/watch?v=DHG3s8GF1DM" target="_blank" rel="noopener">https://music.youtube.com/watch?v=DHG3s8GF1DM</a>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="playlist-section">
+      <h2>재생할 음악 리스트</h2>
+      <p class="section-desc">전체 음악 목록에서 추가한 곡들이 이곳에 표시됩니다.</p>
+
+      <div class="button-area">
+        <button type="button" id="playPlaylistBtn">선택한 리스트 곡 재생</button>
+        <button type="button" id="playFirstBtn" class="sub-button">첫 곡 재생</button>
+        <button type="button" id="clearPlaylistBtn" class="sub-button">재생 리스트 비우기</button>
+      </div>
+
+      <table>
+        <caption>사용자가 직접 만든 재생 리스트</caption>
+        <thead>
+          <tr>
+            <th scope="col">재생 선택</th>
+            <th scope="col">순서</th>
+            <th scope="col">곡 제목</th>
+            <th scope="col">가수</th>
+            <th scope="col">삭제</th>
+          </tr>
+        </thead>
+        <tbody id="playlistTableBody">
+          <tr>
+            <td colspan="5" class="empty-row">아직 재생 리스트에 추가된 곡이 없습니다.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="player-section">
+      <h2>현재 재생</h2>
+
+      <div class="player-box">
+        <div id="emptyPlayer" class="empty-player">
+          <p>아직 재생 중인 음악이 없습니다.</p>
+          <p>재생 리스트에서 음악을 선택한 뒤 재생 버튼을 누르세요.</p>
+        </div>
+
+        <iframe
+          id="youtubePlayer"
+          title="YouTube Player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <div class="music-info">
+        <h3 id="nowTitle">음악을 선택하세요</h3>
+        <p id="nowArtist">선택된 음악 없음</p>
+        <a href="#" id="originalLink" target="_blank" rel="noopener">원본 링크 열기</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>HTML, CSS, JavaScript를 분리하여 작성한 정적 음악 재생 리스트 웹 페이지입니다.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
