@@ -1,0 +1,38 @@
+{
+  "name": "webprograming-music",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "reset": "prisma generate && prisma migrate reset --force && prisma db seed"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7",
+    "@prisma/client": "^7",
+    "bcrypt": "^6",
+    "csv-parse": "^6",
+    "dotenv": "^17",
+    "express": "^5",
+    "express-session": "^1",
+    "express-validator": "^7",
+    "passport": "^0.7",
+    "passport-local": "^1",
+    "pg": "^8"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6",
+    "@types/express": "^5",
+    "@types/express-session": "^1",
+    "@types/node": "^22",
+    "@types/passport": "^1",
+    "@types/passport-local": "^1",
+    "@types/pg": "^8",
+    "prisma": "^7",
+    "tsx": "^4",
+    "typescript": "^5.9"
+  }
+}

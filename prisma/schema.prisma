@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime   @default(now())
+  songs        Song[]
+  playlists    Playlist[]
+  reviews      Review[]
+}
+
+model Song {
+  id            Int            @id @default(autoincrement())
+  videoId       String         @unique
+  title         String
+  artist        String
+  createdById   Int?
+  createdAt     DateTime       @default(now())
+  // 등록 계정이 삭제되면 등록자만 비우고 곡은 보존한다.
+  createdBy     User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  playlistItems PlaylistItem[]
+  reviews       Review[]
+}
+
+model Playlist {
+  id          Int            @id @default(autoincrement())
+  userId      Int
+  title       String
+  description String?
+  isPublic    Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       PlaylistItem[]
+}
+
+model PlaylistItem {
+  id         Int      @id @default(autoincrement())
+  playlistId Int
+  songId     Int
+  position   Int
+  addedAt    DateTime @default(now())
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  // 곡이 삭제되면 해당 곡의 수록 항목도 삭제한다.
+  song       Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, songId])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  songId    Int
+  // 별점의 1~5 범위는 리뷰 API에서 검증한다.
+  rating    Int
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // 곡이 삭제되면 해당 곡의 리뷰도 삭제한다.
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, songId])
+}
