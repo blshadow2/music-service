@@ -1,0 +1,99 @@
+import type { RequestHandler } from "express";
+import { matchedData } from "express-validator";
+import { prisma } from "../config/prisma.js";
+import { Prisma, type Song } from "../generated/prisma/client.js";
+import { getRatingStats } from "../services/rating.service.js";
+import { AppError } from "../utils/AppError.js";
+import { extractVideoId } from "../utils/youtube.js";
+
+// 단건 응답에 집계 값을 붙인다. 리뷰가 없는 곡에도 기본값이 포함된다.
+async function withRating(song: Song) {
+  const stats = await getRatingStats([song.id]);
+  return { ...song, ...stats.get(song.id)! };
+}
+
+// PostgreSQL ILIKE에서 검색 입력을 리터럴로 사용한다.
+function escapeSearchText(value: string) {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+// 검증된 검색 조건으로 곡을 조회한다. 쿼리 검증 실패는 라우터에서 400으로 처리한다.
+export const listSongs: RequestHandler = async (req, res) => {
+  const { q, artist, sort = "title" } = matchedData(req, { locations: ["query"] });
+  const where: Prisma.SongWhereInput = {};
+  if (q !== undefined) {
+    const contains = escapeSearchText(q);
+    where.OR = [
+      { title: { contains, mode: "insensitive" } },
+      { artist: { contains, mode: "insensitive" } },
+    ];
+  }
+  if (artist !== undefined) {
+    where.artist = { equals: escapeSearchText(artist), mode: "insensitive" };
+  }
+
+  const orderBy: Prisma.SongOrderByWithRelationInput[] = [{ id: "asc" }];
+  if (sort === "title") orderBy.unshift({ title: "asc" });
+  if (sort === "artist") orderBy.unshift({ artist: "asc" });
+  if (sort === "newest") orderBy.unshift({ createdAt: "desc" });
+
+  const songs = await prisma.song.findMany({ where, orderBy });
+  const stats = await getRatingStats(songs.map((song) => song.id));
+  const results = songs.map((song) => ({ ...song, ...stats.get(song.id)! }));
+  if (sort === "rating") {
+    results.sort((a, b) => (b.avgRating ?? -1) - (a.avgRating ?? -1) || a.id - b.id);
+  }
+  res.json({ songs: results });
+};
+
+// 곡과 별점 집계를 반환한다. 유효하지 않은 ID는 400, 없는 곡은 404다.
+export const getSong: RequestHandler = async (req, res) => {
+  const song = await prisma.song.findUnique({ where: { id: Number(req.params.id) } });
+  if (!song) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
+  res.json({ song: await withRating(song) });
+};
+
+// 로그인 사용자의 곡을 등록한다. 입력 오류는 400, 미인증은 401, 중복은 409다.
+export const createSong: RequestHandler = async (req, res) => {
+  const { url, title, artist } = matchedData(req, { locations: ["body"] });
+  const videoId = extractVideoId(url)!;
+  let song: Song;
+  try {
+    song = await prisma.song.create({ data: { videoId, title, artist, createdById: req.user!.id } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError(409, "SONG_EXISTS", "이미 등록된 곡입니다.");
+    }
+    throw error;
+  }
+  res.status(201).json({ song: { ...song, avgRating: null, reviewCount: 0 } });
+};
+
+// ID 검증 후 소유권을 확인한다. 없는 곡은 404, 등록자가 아닌 사용자는 403이다.
+export const requireSongOwner: RequestHandler = async (req, _res, next) => {
+  const song = await prisma.song.findUnique({
+    where: { id: Number(req.params.id) },
+    select: { createdById: true },
+  });
+  if (!song) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
+  if (song.createdById !== req.user!.id) {
+    throw new AppError(403, "FORBIDDEN", "곡 등록자만 수정하거나 삭제할 수 있습니다.");
+  }
+  next();
+};
+
+// 소유권 확인 후 제공된 제목과 가수만 수정한다. 잘못된 본문은 400, 사라진 곡은 404다.
+export const updateSong: RequestHandler = async (req, res) => {
+  const { title, artist } = matchedData(req, { locations: ["body"] });
+  const song = await prisma.song.update({
+    where: { id: Number(req.params.id), createdById: req.user!.id },
+    data: { title, artist },
+  });
+  res.json({ song: await withRating(song) });
+};
+
+// 등록자의 곡을 삭제하고 204를 반환한다. 삭제 전에 사라진 곡은 404다.
+export const deleteSong: RequestHandler = async (req, res) => {
+  await prisma.song.delete({ where: { id: Number(req.params.id), createdById: req.user!.id } });
+  res.status(204).end();
+};
