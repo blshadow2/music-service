@@ -2,8 +2,11 @@ import type { RequestHandler } from "express";
 import { matchedData } from "express-validator";
 import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { lockPlaylist, reorderItems, sortItems } from "../services/playlist-order.service.js";
+import type { SortDirection, SortField } from "../services/playlist-order.service.js";
+import { AppError } from "../utils/AppError.js";
 import {
-  findOwnedPlaylist, findViewablePlaylist, playlistSummaryRelations,
+  findOwnedPlaylist, findViewablePlaylist, playlistItemFields, playlistSummaryRelations,
 } from "../utils/ownership.js";
 
 type PlaylistSummary = Prisma.PlaylistGetPayload<{ include: typeof playlistSummaryRelations }>;
@@ -37,10 +40,15 @@ export const createPlaylist: RequestHandler = async (req, res) => {
   res.status(201).json({ playlist: formatPlaylist(playlist) });
 };
 
+// 상세 응답을 공통 형식으로 만든다. 없는 목록은 404, 남의 비공개 목록은 403이다.
+async function getPlaylistDetail(id: number, userId: number) {
+  const { items, ...playlist } = await findViewablePlaylist(id, userId);
+  return { ...formatPlaylist(playlist), items };
+}
+
 // 내 목록 또는 공개 목록의 수록곡을 순서대로 반환한다. 없는 목록은 404, 남의 비공개 목록은 403이다.
 export const getPlaylist: RequestHandler = async (req, res) => {
-  const { items, ...playlist } = await findViewablePlaylist(Number(req.params.id), req.user!.id);
-  res.json({ playlist: { ...formatPlaylist(playlist), items } });
+  res.json({ playlist: await getPlaylistDetail(Number(req.params.id), req.user!.id) });
 };
 
 // 본문 검증 전에 수정·삭제 권한을 확인한다. 없는 목록은 404, 남의 목록은 403이다.
@@ -64,4 +72,65 @@ export const updatePlaylist: RequestHandler = async (req, res) => {
 export const deletePlaylist: RequestHandler = async (req, res) => {
   await prisma.playlist.delete({ where: { id: Number(req.params.id), userId: req.user!.id } });
   res.status(204).end();
+};
+
+// 소유 목록의 마지막에 곡을 추가한다. 잘못된 입력은 400, 없는 곡은 404, 중복 수록은 409다.
+export const addItem: RequestHandler = async (req, res) => {
+  const playlistId = Number(req.params.id);
+  const { songId } = matchedData<{ songId: number }>(req, { locations: ["body"] });
+  const item = await prisma.$transaction(async (tx) => {
+    await lockPlaylist(tx, playlistId);
+    const song = await tx.song.findUnique({ where: { id: songId }, select: { id: true } });
+    if (!song) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
+
+    const existing = await tx.playlistItem.findUnique({
+      where: { playlistId_songId: { playlistId, songId } },
+      select: { id: true },
+    });
+    if (existing) throw new AppError(409, "CONFLICT", "이미 수록된 곡입니다.");
+
+    const { _max } = await tx.playlistItem.aggregate({
+      where: { playlistId },
+      _max: { position: true },
+    });
+    return tx.playlistItem.create({
+      data: {
+        playlist: { connect: { id: playlistId } },
+        song: { connect: { id: songId } },
+        position: (_max.position ?? -1) + 1,
+      },
+      select: playlistItemFields,
+    });
+  });
+  res.status(201).json({ item });
+};
+
+// 소유 목록에서 곡을 삭제한다. 잘못된 ID는 400, 수록되지 않은 곡은 404다.
+export const deleteItem: RequestHandler = async (req, res) => {
+  const playlistId = Number(req.params.id);
+  const songId = Number(req.params.songId);
+  await prisma.$transaction(async (tx) => {
+    await lockPlaylist(tx, playlistId);
+    await tx.playlistItem.delete({ where: { playlistId_songId: { playlistId, songId } } });
+  });
+  res.status(204).end();
+};
+
+// 소유 목록의 곡을 요청 순서대로 저장한다. 입력이 현재 수록곡 집합과 다르면 400이다.
+export const reorderPlaylist: RequestHandler = async (req, res) => {
+  const id = Number(req.params.id);
+  const { songIds } = matchedData<{ songIds: number[] }>(req, { locations: ["body"] });
+  await reorderItems(id, songIds);
+  res.json({ playlist: await getPlaylistDetail(id, req.user!.id) });
+};
+
+// 소유 목록을 지정한 기준과 방향으로 정렬한다. 잘못된 기준이나 방향은 400이다.
+export const sortPlaylist: RequestHandler = async (req, res) => {
+  const id = Number(req.params.id);
+  const userId = req.user!.id;
+  const { by, dir = "asc" } = matchedData<{ by: SortField; dir?: SortDirection }>(
+    req, { locations: ["body"] },
+  );
+  await sortItems(id, userId, by, dir);
+  res.json({ playlist: await getPlaylistDetail(id, userId) });
 };

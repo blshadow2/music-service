@@ -34,3 +34,26 @@ export const playlistUpdateRules = [
   titleRule().optional(),
   ...optionalFields(),
 ];
+
+function isSongId(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
+export const playlistItemRules = [
+  body("songId").custom(isSongId).withMessage("곡 ID는 1 이상의 정수여야 합니다."),
+];
+
+export const playlistOrderRules = [
+  body("songIds").custom((value: unknown) => Array.isArray(value) && value.every(isSongId))
+    .withMessage("곡 ID 목록은 1 이상의 정수 배열이어야 합니다."),
+];
+
+export const playlistSortFields = ["title", "artist", "myRating", "avgRating"] as const;
+export const playlistSortDirections = ["asc", "desc"] as const;
+
+export const playlistSortRules = [
+  body("by").isString().bail().isIn(playlistSortFields)
+    .withMessage("지원하는 정렬 기준을 입력해 주세요."),
+  body("dir").optional().isString().bail().isIn(playlistSortDirections)
+    .withMessage("정렬 방향은 asc 또는 desc여야 합니다."),
+];

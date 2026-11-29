@@ -75,4 +75,52 @@ Content-Type: application/json
 
 {"title":"드라이브용"}
 
-# 16번 이후는 다음 작업에서 이어서 작성한다.
+### 16. A로 로그인 → 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"a@test.com","password":"{{seedPassword}}"}
+
+### 17. 플레이리스트에 곡 추가 → 201
+POST {{baseUrl}}/api/playlists/1/items
+Content-Type: application/json
+
+{"songId":16}
+
+### 18. 같은 곡 다시 추가 → 409
+POST {{baseUrl}}/api/playlists/1/items
+Content-Type: application/json
+
+{"songId":16}
+
+### 19. 수록곡을 역순으로 변경 → 200
+PATCH {{baseUrl}}/api/playlists/1/order
+Content-Type: application/json
+
+{"songIds":[16,7,6,1]}
+
+### 20. 수록곡 하나를 누락한 순서 변경 → 400
+PATCH {{baseUrl}}/api/playlists/1/order
+Content-Type: application/json
+
+{"songIds":[16,7,6]}
+
+### 21. 평균 별점 내림차순으로 정렬 → 200
+POST {{baseUrl}}/api/playlists/1/sort
+Content-Type: application/json
+
+{"by":"avgRating","dir":"desc"}
+
+### 22. 지원하지 않는 기준으로 정렬 → 400
+POST {{baseUrl}}/api/playlists/1/sort
+Content-Type: application/json
+
+{"by":"price"}
+
+### 23. B의 플레이리스트에 곡 추가 → 403
+POST {{baseUrl}}/api/playlists/3/items
+Content-Type: application/json
+
+{"songId":16}
+
+# 24번 이후는 다음 작업에서 이어서 작성한다.

@@ -6,6 +6,12 @@ export const playlistSummaryRelations = {
   _count: { select: { items: true } },
 } as const;
 
+export const playlistItemFields = {
+  position: true,
+  addedAt: true,
+  song: { select: { id: true, videoId: true, title: true, artist: true } },
+} as const;
+
 // 수정·삭제할 플레이리스트를 확인한다. 없으면 404, 소유자가 다르면 403을 반환한다.
 export async function findOwnedPlaylist(id: number, userId: number) {
   const playlist = await prisma.playlist.findUnique({ where: { id } });
@@ -23,12 +29,8 @@ export async function findViewablePlaylist(id: number, userId: number) {
     include: {
       ...playlistSummaryRelations,
       items: {
-        orderBy: { position: "asc" },
-        select: {
-          position: true,
-          addedAt: true,
-          song: { select: { id: true, videoId: true, title: true, artist: true } },
-        },
+        orderBy: [{ position: "asc" }, { id: "asc" }],
+        select: playlistItemFields,
       },
     },
   });
