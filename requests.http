@@ -123,4 +123,25 @@ Content-Type: application/json
 
 {"songId":16}
 
-# 24번 이후는 다음 작업에서 이어서 작성한다.
+### 24. 곡 20에 리뷰 작성 → 201
+POST {{baseUrl}}/api/songs/20/reviews
+Content-Type: application/json
+
+{"rating":5,"content":"다시 듣고 싶은 곡이에요."}
+
+### 25. 같은 곡에 리뷰 다시 작성 → 409
+POST {{baseUrl}}/api/songs/20/reviews
+Content-Type: application/json
+
+{"rating":5}
+
+### 26. 범위를 벗어난 별점으로 리뷰 작성 → 400
+POST {{baseUrl}}/api/songs/21/reviews
+Content-Type: application/json
+
+{"rating":6}
+
+### 27. 곡 20의 평균 별점과 리뷰 수 확인 → 200
+GET {{baseUrl}}/api/songs/20
+
+# 28번 이후는 다음 작업에서 이어서 작성한다.

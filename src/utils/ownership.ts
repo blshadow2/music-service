@@ -40,3 +40,13 @@ export async function findViewablePlaylist(id: number, userId: number) {
   }
   return playlist;
 }
+
+// 수정·삭제할 리뷰를 확인한다. 없으면 404, 작성자가 다르면 403을 반환한다.
+export async function findOwnedReview(id: number, userId: number) {
+  const review = await prisma.review.findUnique({ where: { id } });
+  if (!review) throw new AppError(404, "NOT_FOUND", "리뷰를 찾을 수 없습니다.");
+  if (review.userId !== userId) {
+    throw new AppError(403, "FORBIDDEN", "리뷰 작성자만 변경할 수 있습니다.");
+  }
+  return review;
+}
