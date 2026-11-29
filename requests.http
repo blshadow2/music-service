@@ -1,0 +1,78 @@
+@baseUrl = http://localhost:3000
+# 개발용 시드 및 시나리오 계정 전용 값
+@seedPassword = pass1234
+
+### 01. 회원가입 (c@test.com) → 201
+POST {{baseUrl}}/api/auth/signup
+Content-Type: application/json
+
+{"email":"c@test.com","password":"{{seedPassword}}","name":"C"}
+
+### 02. A로 로그인 → 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"a@test.com","password":"{{seedPassword}}"}
+
+### 03. 플레이리스트 등록 → 201
+# @name created
+POST {{baseUrl}}/api/playlists
+Content-Type: application/json
+
+{"title":"드라이브용"}
+
+### 04. 제목 없이 플레이리스트 등록 → 400
+POST {{baseUrl}}/api/playlists
+Content-Type: application/json
+
+{}
+
+### 05. 내 플레이리스트 목록 조회 → 200
+GET {{baseUrl}}/api/playlists
+
+### 06. LUCY 곡 검색 → 200
+GET {{baseUrl}}/api/songs?q=LUCY
+
+### 07. 등록한 플레이리스트 조회 → 200
+GET {{baseUrl}}/api/playlists/{{created.response.body.$.playlist.id}}
+
+### 08. 없는 플레이리스트 조회 → 404
+GET {{baseUrl}}/api/playlists/99999
+
+### 09. 등록한 플레이리스트 제목 수정 → 200
+PATCH {{baseUrl}}/api/playlists/{{created.response.body.$.playlist.id}}
+Content-Type: application/json
+
+{"title":"밤 드라이브용"}
+
+### 10. B로 로그인 → 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"b@test.com","password":"{{seedPassword}}"}
+
+### 11. B가 A의 플레이리스트 수정 → 403
+PATCH {{baseUrl}}/api/playlists/{{created.response.body.$.playlist.id}}
+Content-Type: application/json
+
+{}
+
+### 12. A로 다시 로그인 → 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"a@test.com","password":"{{seedPassword}}"}
+
+### 13. 등록한 플레이리스트 삭제 → 204
+DELETE {{baseUrl}}/api/playlists/{{created.response.body.$.playlist.id}}
+
+### 14. 로그아웃 → 204
+POST {{baseUrl}}/api/auth/logout
+
+### 15. 로그아웃 상태에서 플레이리스트 등록 → 401
+POST {{baseUrl}}/api/playlists
+Content-Type: application/json
+
+{"title":"드라이브용"}
+
+# 16번 이후는 다음 작업에서 이어서 작성한다.
