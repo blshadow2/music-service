@@ -144,4 +144,17 @@ Content-Type: application/json
 ### 27. 곡 20의 평균 별점과 리뷰 수 확인 → 200
 GET {{baseUrl}}/api/songs/20
 
-# 28번 이후는 다음 작업에서 이어서 작성한다.
+### 28. B의 공개 플레이리스트 조회 → 200
+GET {{baseUrl}}/api/playlists/4
+
+### 29. B의 비공개 플레이리스트 조회 → 403
+GET {{baseUrl}}/api/playlists/3
+
+### 30. 공개 플레이리스트 추천 조회 (4번이 1위) → 200
+GET {{baseUrl}}/api/recommendations/playlists
+
+### 31. 로그아웃 → 204
+POST {{baseUrl}}/api/auth/logout
+
+### 32. 로그아웃 상태에서 플레이리스트 추천 조회 → 401
+GET {{baseUrl}}/api/recommendations/playlists
