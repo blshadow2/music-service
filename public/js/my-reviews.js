@@ -1,6 +1,6 @@
 import { api, showError, showMessage } from "./api.js";
 import { renderNav } from "./nav.js";
-import { button, changedFields, element, link, modifiedTime } from "./ui.js";
+import { button, changedFields, element, link, modifiedTime, thumbnail } from "./ui.js";
 
 const list = document.querySelector("#reviews");
 const feedback = document.querySelector("#feedback");
@@ -9,9 +9,19 @@ const feedback = document.querySelector("#feedback");
 function renderReview(review) {
   const { song } = review;
   const item = element("li", "");
+  item.className = "review-item";
+  const body = element("div", "");
+  body.className = "review-body";
   const heading = element("h2", "");
   heading.append(link(`/song.html?id=${song.id}`, song.title));
-  const rating = element("p", `별점 ${review.rating}/5`);
+  const rating = element("p", "");
+  rating.className = "review-head";
+  const stars = element("span", "★".repeat(review.rating));
+  stars.className = "stars";
+  stars.setAttribute("aria-hidden", "true");
+  const ratingLabel = element("span", `별점 ${review.rating}/5`);
+  ratingLabel.className = "stars-label";
+  rating.append(stars, ratingLabel);
   const content = element("p", review.content);
   content.className = "preserve-lines";
   const time = modifiedTime(review.updatedAt);
@@ -21,11 +31,11 @@ function renderReview(review) {
   const form = element("form", "");
   form.hidden = true;
 
-  const ratingLabel = element("label", "별점");
+  const ratingField = element("label", "별점");
   const ratingInput = element("select", "");
   ratingInput.name = "rating";
   for (let value = 1; value <= 5; value++) ratingInput.add(new Option(`${value}점`, value));
-  ratingLabel.append(ratingInput);
+  ratingField.append(ratingInput);
   const contentLabel = element("label", "내용");
   const contentInput = element("textarea", "");
   contentInput.name = "content";
@@ -34,15 +44,16 @@ function renderReview(review) {
   contentLabel.append(contentInput);
   const submit = element("button", "저장");
   submit.type = "submit";
+  submit.className = "compact";
   const cancel = button("취소", () => {
     form.hidden = true;
     edit.focus();
     showMessage(status, "");
-  });
+  }, "ghost-button compact");
   const formActions = element("div", "");
   formActions.className = "form-actions";
   formActions.append(submit, cancel);
-  form.append(ratingLabel, contentLabel, formActions);
+  form.append(ratingField, contentLabel, formActions);
 
   const edit = button("수정", () => {
     ratingInput.value = review.rating;
@@ -50,15 +61,18 @@ function renderReview(review) {
     form.hidden = false;
     showMessage(status, "");
     ratingInput.focus();
-  });
+  }, "sub-button compact");
   const remove = button("삭제", () => {
     if (!window.confirm("리뷰를 삭제할까요?")) return;
-    mutateReview("/reviews/" + review.id, { method: "DELETE" }, "리뷰를 삭제했습니다.", status);
-  });
+    mutateReview("/reviews/" + review.id, { method: "DELETE" }, "리뷰를 삭제했습니다", status);
+  }, "ghost-button compact");
   const actions = element("div", "");
-  actions.className = "form-actions feedback";
+  actions.className = "form-actions";
   actions.append(edit, remove);
-  item.append(heading, element("p", song.artist), rating, content, time, actions, form, status);
+  const artist = element("p", song.artist);
+  artist.className = "muted";
+  body.append(heading, artist, rating, content, time, actions, form, status);
+  item.append(thumbnail(song.videoId, "thumb thumb-lg"), body);
   form.addEventListener("submit", (event) => submitReview(event, review, form, status));
   return item;
 }

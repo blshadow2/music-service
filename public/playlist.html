@@ -12,58 +12,78 @@
 <main>
   <p id="feedback" class="feedback" role="status"></p>
   <article id="detail" hidden>
-    <section>
-      <h1 id="title"></h1>
-      <p id="description" class="preserve-lines"></p>
-      <p id="metadata"></p>
-      <div id="owner-tools"></div>
-    </section>
-    <section>
-      <h2>재생</h2>
-      <div class="player-box">
-        <p id="player-placeholder" class="empty-player">재생할 곡을 선택하세요.</p>
-        <iframe id="player" title="YouTube 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <section class="detail-hero">
+      <div id="cover" class="cover cover-empty"></div>
+      <div class="hero-text">
+        <p id="eyebrow" class="eyebrow"></p>
+        <h1 id="title" class="hero-title"></h1>
+        <p id="metadata" class="hero-meta"></p>
       </div>
-      <p id="now-playing" role="status"></p>
-      <button id="play-first" type="button" disabled>처음부터 재생</button>
     </section>
-    <section>
-      <h2>수록곡</h2>
+    <p id="description" class="preserve-lines hero-description"></p>
+    <div class="action-bar">
+      <button id="play-first" class="play-button" type="button" aria-label="처음부터 재생" disabled>
+        <svg class="icon icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>
+      </button>
+      <div id="owner-tools"></div>
+    </div>
+    <section aria-labelledby="tracks-heading">
+      <h2 id="tracks-heading" class="visually-hidden">수록곡</h2>
       <div id="order-tools"></div>
-      <p id="empty" hidden>수록곡이 없습니다.</p>
-      <div id="table-wrap" hidden>
+      <p id="empty" class="empty-state" hidden>수록곡이 없습니다.</p>
+      <div id="table-wrap" class="table-wrap" hidden>
         <table class="playlist-table">
-          <thead><tr id="columns"><th scope="col">순서</th><th scope="col">제목</th><th scope="col">가수</th><th scope="col">재생</th></tr></thead>
+          <thead><tr id="columns"><th scope="col" class="col-num">#</th><th scope="col">제목</th><th scope="col" class="col-action"><span class="visually-hidden">재생</span></th></tr></thead>
           <tbody id="items"></tbody>
         </table>
       </div>
     </section>
   </article>
   <template id="owner-template">
-    <div class="form-actions feedback">
-      <a id="edit-playlist">수정</a>
-      <button id="delete-playlist" class="sub-button" type="button">삭제</button>
+    <div class="owner-tools">
+      <a id="edit-playlist" class="button sub-button compact">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+        수정
+      </a>
+      <button id="delete-playlist" class="icon-button" type="button" aria-label="플레이리스트 삭제">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      </button>
     </div>
   </template>
   <template id="order-template">
-    <div class="feedback">
+    <div class="sort-bar">
+      <form id="sort-form" class="sort-form">
+        <label><span class="visually-hidden">정렬 기준</span>
+          <select name="by">
+            <option value="title">제목</option><option value="artist">가수</option>
+            <option value="myRating">내 별점</option><option value="avgRating">평균 별점</option>
+          </select>
+        </label>
+        <label><span class="visually-hidden">정렬 방향</span>
+          <select name="dir"><option value="asc">오름차순</option><option value="desc">내림차순</option></select>
+        </label>
+        <button class="soft-button" type="submit">자동 정렬</button>
+      </form>
+      <p id="order-status" class="order-status" role="status"></p>
       <button id="save-order" type="button" disabled>순서 저장</button>
-      <p id="order-status" role="status"></p>
     </div>
-    <form id="sort-form" class="filters feedback">
-      <label>정렬 기준
-        <select name="by">
-          <option value="title">제목</option><option value="artist">가수</option>
-          <option value="myRating">내 별점</option><option value="avgRating">평균 별점</option>
-        </select>
-      </label>
-      <label>정렬 방향
-        <select name="dir"><option value="asc">오름차순</option><option value="desc">내림차순</option></select>
-      </label>
-      <button type="submit">자동 정렬</button>
-    </form>
-    <p id="rating-hint" class="feedback" hidden>리뷰 없는 곡은 맨 뒤로 갑니다.</p>
+    <p id="rating-hint" class="hint" hidden>리뷰 없는 곡은 맨 뒤로 갑니다</p>
   </template>
 </main>
+<aside id="now-panel" class="now-panel is-idle" aria-label="지금 재생" hidden>
+  <h2>지금 재생 중</h2>
+  <div class="player-box">
+    <p id="player-placeholder" class="empty-player">재생할 곡을 선택하세요</p>
+    <iframe id="player" title="YouTube 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  </div>
+  <div id="now-playing" role="status">
+    <p id="now-title" class="now-title"></p>
+    <p id="now-artist" class="now-artist"></p>
+  </div>
+  <div id="up-next" class="up-next" hidden>
+    <h3>다음 곡</h3>
+    <div id="next-track"></div>
+  </div>
+</aside>
 </body>
 </html>

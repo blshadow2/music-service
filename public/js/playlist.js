@@ -1,16 +1,18 @@
 import { api, showError, showMessage } from "./api.js";
 import { getMe, renderNav } from "./nav.js";
 import { playSong } from "./player.js";
-import { button, element, link, playlistPath, visibilityBadge } from "./ui.js";
+import { element, fillCover, icon, iconButton, link, playlistPath, trackCell } from "./ui.js";
 
 const path = playlistPath(new URLSearchParams(location.search).get("id"));
 const feedback = document.querySelector("#feedback");
 const rows = document.querySelector("#items");
 const playFirst = document.querySelector("#play-first");
+const upNext = document.querySelector("#up-next");
 let playlist;
 let items;
 let isOwner;
 let busy = false;
+let playingId = null;
 let saveOrder;
 let sortForm;
 let deletePlaylistButton;
@@ -19,12 +21,26 @@ function orderChanged() {
   return items.some(({ song }, index) => song.id !== playlist.items[index].song.id);
 }
 
+// 재생 중인 줄을 강조하고 재생 패널에 다음 곡을 보여 준다.
+function markPlaying() {
+  for (const row of rows.rows) {
+    row.classList.toggle("is-playing", Number(row.dataset.songId) === playingId);
+  }
+  const index = items.findIndex(({ song }) => song.id === playingId);
+  const next = index >= 0 ? items[index + 1] : undefined;
+  upNext.hidden = !next;
+  if (next) document.querySelector("#next-track").replaceChildren(trackCell(next.song));
+}
+
 function play(song, restart = false) {
   const frame = document.querySelector("#player");
   playSong(frame, document.querySelector("#player-placeholder"), song, { autoplay: true, restart });
-  document.querySelector("#now-playing").textContent = frame.hasAttribute("src")
-    ? `지금 재생 중 · ${song.title} · ${song.artist}`
-    : "재생할 수 있는 영상이 없습니다.";
+  const playing = frame.hasAttribute("src");
+  playingId = playing ? song.id : null;
+  document.querySelector("#now-panel").classList.toggle("is-idle", !playing);
+  document.querySelector("#now-title").textContent = playing ? song.title : "재생할 수 있는 영상이 없습니다";
+  document.querySelector("#now-artist").textContent = playing ? song.artist : "";
+  markPlaying();
 }
 
 function move(index, offset) {
@@ -39,13 +55,11 @@ function move(index, offset) {
 }
 
 function rowTools(song, index) {
-  const up = button("▲", () => move(index, -1));
-  const down = button("▼", () => move(index, 1));
-  up.setAttribute("aria-label", `${song.title} 위로 이동`);
-  down.setAttribute("aria-label", `${song.title} 아래로 이동`);
+  const up = iconButton("up", `${song.title} 위로 이동`, () => move(index, -1));
+  const down = iconButton("down", `${song.title} 아래로 이동`, () => move(index, 1));
   up.disabled = busy || index === 0;
   down.disabled = busy || index === items.length - 1;
-  const remove = button("빼기", () => removeSong(song.id));
+  const remove = iconButton("x", `${song.title} 빼기`, () => removeSong(song.id));
   remove.disabled = busy;
   const tools = element("div", "");
   tools.className = "row-tools";
@@ -58,11 +72,19 @@ function renderItems() {
   rows.replaceChildren();
   for (const [index, { song }] of items.entries()) {
     const row = rows.insertRow();
-    row.insertCell().textContent = index + 1;
-    row.insertCell().append(link(`/song.html?id=${song.id}`, song.title));
-    row.insertCell().textContent = song.artist;
-    row.insertCell().append(button("재생", () => play(song)));
-    if (isOwner) row.insertCell().append(rowTools(song, index));
+    row.dataset.songId = song.id;
+    const number = row.insertCell();
+    number.className = "col-num";
+    number.textContent = index + 1;
+    row.insertCell().append(trackCell(song));
+    const playCell = row.insertCell();
+    playCell.className = "col-action";
+    playCell.append(iconButton("play", `${song.title} 재생`, () => play(song), "play-small"));
+    if (isOwner) {
+      const toolsCell = row.insertCell();
+      toolsCell.className = "col-action";
+      toolsCell.append(rowTools(song, index));
+    }
   }
 
   playFirst.disabled = items.length === 0;
@@ -71,22 +93,30 @@ function renderItems() {
   if (isOwner) {
     const dirty = orderChanged();
     saveOrder.disabled = busy || !dirty;
-    document.querySelector("#order-status").textContent = dirty ? "저장하지 않은 순서 변경이 있습니다." : "";
+    document.querySelector("#order-status").textContent = dirty ? "저장하지 않은 순서 변경이 있습니다" : "";
     for (const control of sortForm.elements) control.disabled = busy || items.length === 0;
     deletePlaylistButton.disabled = busy;
   }
+  markPlaying();
 }
 
-// 상세 응답을 기준으로 제목, 곡 수와 저장된 순서를 표시한다.
+// 상세 응답을 기준으로 커버, 공개 여부, 제목, 곡 수와 저장된 순서를 표시한다.
 function renderPlaylist(data) {
   playlist = data;
   items = [...playlist.items];
   document.title = `${playlist.title} | 음악 플레이리스트`;
+  fillCover(document.querySelector("#cover"), playlist.items.map(({ song }) => song.videoId));
+  document.querySelector("#eyebrow").replaceChildren(
+    icon(playlist.isPublic ? "globe" : "lock"),
+    playlist.isPublic ? "공개 플레이리스트" : "비공개 플레이리스트",
+  );
   document.querySelector("#title").textContent = playlist.title;
-  document.querySelector("#description").textContent = playlist.description ?? "";
+  const description = document.querySelector("#description");
+  description.textContent = playlist.description ?? "";
+  description.hidden = !playlist.description;
   document.querySelector("#metadata").replaceChildren(
-    `주인 ${playlist.ownerName} · 수록곡 ${playlist.itemCount}곡 · `,
-    visibilityBadge(playlist.isPublic),
+    element("strong", playlist.ownerName),
+    ` · 수록곡 ${playlist.itemCount}곡`,
   );
   renderItems();
 }
@@ -104,8 +134,11 @@ function mountOwnerTools() {
   sortForm.elements.by.addEventListener("change", () => {
     document.querySelector("#rating-hint").hidden = !["myRating", "avgRating"].includes(sortForm.elements.by.value);
   });
-  const toolsColumn = element("th", "편집");
+  const toolsColumn = element("th", "");
   toolsColumn.scope = "col";
+  toolsColumn.className = "col-action";
+  toolsColumn.append(element("span", "편집"));
+  toolsColumn.firstChild.className = "visually-hidden";
   document.querySelector("#columns").append(toolsColumn);
   document.querySelector("#empty").append(" ", link("/index.html", "곡 목록에서 곡을 담아 보세요"));
 }
@@ -119,6 +152,7 @@ async function loadPlaylist() {
     if (isOwner) mountOwnerTools();
     renderPlaylist(playlist);
     document.querySelector("#detail").hidden = false;
+    document.querySelector("#now-panel").hidden = false;
   } catch (error) {
     showError(feedback, { message: error.message });
   }
@@ -147,7 +181,7 @@ function savePositions() {
     const body = { songIds: items.map(({ song }) => song.id) };
     const data = await api(`${path}/order`, { method: "PATCH", body });
     renderPlaylist(data.playlist);
-    showMessage(feedback, "순서를 저장했습니다.");
+    showMessage(feedback, "순서를 저장했습니다");
   });
 }
 
@@ -159,7 +193,7 @@ function sortPlaylist(event) {
   return mutate(async () => {
     const data = await api(`${path}/sort`, { method: "POST", body });
     renderPlaylist(data.playlist);
-    showMessage(feedback, "수록곡을 정렬했습니다.");
+    showMessage(feedback, "수록곡을 정렬했습니다");
   });
 }
 
@@ -174,7 +208,7 @@ function removeSong(songId) {
     try {
       const data = await api(path);
       renderPlaylist(data.playlist);
-      showMessage(feedback, "수록곡을 뺐습니다.");
+      showMessage(feedback, "수록곡을 뺐습니다");
     } catch (error) {
       const remaining = playlist.items.filter(({ song }) => song.id !== songId);
       renderPlaylist({ ...playlist, items: remaining, itemCount: remaining.length });

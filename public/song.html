@@ -10,44 +10,52 @@
 <body>
   <header id="nav"></header>
   <main>
-    <p id="load-feedback" class="feedback" role="status">곡 정보를 불러오는 중입니다.</p>
+    <p id="load-feedback" class="feedback" role="status">곡 정보를 불러오는 중입니다</p>
     <div id="song-detail" hidden>
-      <section class="music-info">
-        <h1 id="song-title"></h1>
-        <p id="song-artist"></p>
-        <p id="song-rating"></p>
-        <div class="player-box">
-          <p id="player-placeholder" class="empty-player">재생할 수 있는 영상이 없습니다.</p>
-          <iframe id="player" title="YouTube 영상" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <section class="detail-hero music-info">
+        <div class="cover cover-single"><img id="song-cover" class="letterboxed" alt=""></div>
+        <div class="hero-text">
+          <p class="eyebrow">곡</p>
+          <h1 id="song-title" class="hero-title"></h1>
+          <p class="hero-meta"><strong id="song-artist"></strong> · <span id="song-rating"></span></p>
         </div>
       </section>
       <section>
         <h2>내 리뷰</h2>
-        <p id="review-auth" hidden>리뷰를 작성하려면 <a id="review-login">로그인</a>하세요.</p>
-        <form id="review-form" hidden>
-          <label>별점
-            <select name="rating">
-              <option value="1">1점</option>
-              <option value="2">2점</option>
-              <option value="3">3점</option>
-              <option value="4">4점</option>
-              <option value="5">5점</option>
-            </select>
-          </label>
-          <label>내용 <textarea name="content" rows="4" maxlength="1000"></textarea></label>
-          <div class="form-actions">
-            <button id="save-review" type="submit">리뷰 작성</button>
-            <button id="delete-review" class="sub-button" type="button" hidden>리뷰 삭제</button>
-          </div>
-        </form>
-        <p id="review-feedback" class="feedback" role="status"></p>
+        <div class="review-panel">
+          <p id="review-auth" hidden>리뷰를 작성하려면 <a id="review-login" class="text-link">로그인</a>하세요</p>
+          <form id="review-form" hidden>
+            <label>별점
+              <select name="rating">
+                <option value="1">1점</option>
+                <option value="2">2점</option>
+                <option value="3">3점</option>
+                <option value="4">4점</option>
+                <option value="5">5점</option>
+              </select>
+            </label>
+            <label>내용 <textarea name="content" rows="4" maxlength="1000"></textarea></label>
+            <div class="form-actions">
+              <button id="save-review" type="submit">리뷰 작성</button>
+              <button id="delete-review" class="sub-button" type="button" hidden>리뷰 삭제</button>
+            </div>
+          </form>
+          <p id="review-feedback" class="feedback" role="status"></p>
+        </div>
       </section>
       <section>
         <h2>곡 리뷰</h2>
-        <p id="reviews-empty" hidden>아직 리뷰가 없습니다.</p>
+        <p id="reviews-empty" class="muted" hidden>아직 리뷰가 없습니다</p>
         <ul id="reviews"></ul>
       </section>
     </div>
   </main>
+  <aside id="now-panel" class="now-panel" aria-label="재생" hidden>
+    <h2>재생</h2>
+    <div class="player-box">
+      <p id="player-placeholder" class="empty-player">재생할 수 있는 영상이 없습니다</p>
+      <iframe id="player" title="YouTube 영상" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    </div>
+  </aside>
 </body>
 </html>

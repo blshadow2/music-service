@@ -1,6 +1,6 @@
 import { api, showError, showMessage } from "./api.js";
 import { renderNav } from "./nav.js";
-import { element, link, modifiedTime, playlistSearch, visibilityBadge } from "./ui.js";
+import { element, link, modifiedTime, playlistCover, playlistSearch, visibilityBadge } from "./ui.js";
 
 const form = document.querySelector("#search");
 const list = document.querySelector("#playlists");
@@ -11,13 +11,23 @@ function playlistLink(playlist) {
   return link(`/playlist.html?id=${playlist.id}`, playlist.title);
 }
 
-// 조회한 내 목록을 제목 링크와 공개 여부, 곡 수, 수정 시각으로 표시한다.
+// 조회한 내 목록을 커버, 제목 링크와 공개 여부, 곡 수, 수정 시각으로 표시한다.
 function renderPlaylists(playlists) {
   list.replaceChildren(...playlists.map((playlist) => {
     const item = element("li", "");
+    item.className = "playlist-row";
+    const text = element("div", "");
+    const meta = element("p", "");
+    meta.className = "row-meta";
+    meta.append(
+      visibilityBadge(playlist.isPublic),
+      ` · 수록곡 ${playlist.itemCount}곡 · 수정 `,
+      modifiedTime(playlist.updatedAt),
+    );
     const heading = element("h2", "");
-    heading.append(playlistLink(playlist), " ", visibilityBadge(playlist.isPublic));
-    item.append(heading, `수록곡 ${playlist.itemCount}곡 · 수정 `, modifiedTime(playlist.updatedAt));
+    heading.append(playlistLink(playlist));
+    text.append(heading, meta);
+    item.append(playlistCover(playlist.id, "mini-cover"), text);
     return item;
   }));
   showMessage(feedback, playlists.length ? "" : "플레이리스트가 없습니다.");
@@ -54,9 +64,12 @@ function renderRecommendations({ reason, items }) {
     const card = element("li", "");
     const heading = element("h3", "");
     heading.append(playlistLink(item.playlist));
-    card.append(heading, element("p", `주인 ${item.ownerName}`));
+    card.append(playlistCover(item.playlist.id), heading, element("p", `주인 ${item.ownerName}`));
     if (item.similarity != null) {
-      card.append(element("p", `유사도 ${(item.similarity * 100).toFixed(1)}%`));
+      const similarity = element("p", "취향 유사도 ");
+      similarity.append(element("span", `${(item.similarity * 100).toFixed(1)}%`));
+      similarity.lastChild.className = "figure";
+      card.append(similarity);
     }
     card.append(element("p", `겹친 곡 ${item.commonSongs}곡 · 새 곡 ${item.newSongs}곡`));
     return card;
