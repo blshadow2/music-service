@@ -1,0 +1,16 @@
+node_modules
+src/generated
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.claude
+docs
+csv_music_player_playlist
+*.zip
+*.md
+mariadbtest.py
+requests.http
+Dockerfile
+compose.yaml
