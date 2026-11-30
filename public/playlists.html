@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 플레이리스트 | 음악 플레이리스트</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/playlists.js"></script>
+</head>
+<body>
+<header id="nav"></header>
+<main>
+  <section>
+    <h1>내 플레이리스트</h1>
+    <p><a href="/playlist-form.html">새 플레이리스트</a></p>
+    <form id="search" class="filters">
+      <label>제목 검색 <input name="q" type="search" maxlength="100"></label>
+      <button type="submit">검색</button>
+    </form>
+    <p id="list-feedback" class="feedback" role="status"></p>
+    <ul id="playlists" class="entry-list"></ul>
+  </section>
+  <section>
+    <h2>추천 플레이리스트</h2>
+    <p id="recommendation-reason"></p>
+    <p id="recommendation-feedback" class="feedback" role="status"></p>
+    <ul id="recommendations" class="recommendation-grid"></ul>
+  </section>
+</main>
+</body>
+</html>

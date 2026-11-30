@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>플레이리스트 상세 | 음악 플레이리스트</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/playlist.js"></script>
+</head>
+<body>
+<header id="nav"></header>
+<main>
+  <p id="feedback" class="feedback" role="status"></p>
+  <article id="detail" hidden>
+    <section>
+      <h1 id="title"></h1>
+      <p id="description" class="preserve-lines"></p>
+      <p id="metadata"></p>
+      <div id="owner-tools"></div>
+    </section>
+    <section>
+      <h2>재생</h2>
+      <div class="player-box">
+        <p id="player-placeholder" class="empty-player">재생할 곡을 선택하세요.</p>
+        <iframe id="player" title="YouTube 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <p id="now-playing" role="status"></p>
+      <button id="play-first" type="button" disabled>처음부터 재생</button>
+    </section>
+    <section>
+      <h2>수록곡</h2>
+      <div id="order-tools"></div>
+      <p id="empty" hidden>수록곡이 없습니다.</p>
+      <div id="table-wrap" hidden>
+        <table class="playlist-table">
+          <thead><tr id="columns"><th scope="col">순서</th><th scope="col">제목</th><th scope="col">가수</th><th scope="col">재생</th></tr></thead>
+          <tbody id="items"></tbody>
+        </table>
+      </div>
+    </section>
+  </article>
+  <template id="owner-template">
+    <div class="form-actions feedback">
+      <a id="edit-playlist">수정</a>
+      <button id="delete-playlist" class="sub-button" type="button">삭제</button>
+    </div>
+  </template>
+  <template id="order-template">
+    <div class="feedback">
+      <button id="save-order" type="button" disabled>순서 저장</button>
+      <p id="order-status" role="status"></p>
+    </div>
+    <form id="sort-form" class="filters feedback">
+      <label>정렬 기준
+        <select name="by">
+          <option value="title">제목</option><option value="artist">가수</option>
+          <option value="myRating">내 별점</option><option value="avgRating">평균 별점</option>
+        </select>
+      </label>
+      <label>정렬 방향
+        <select name="dir"><option value="asc">오름차순</option><option value="desc">내림차순</option></select>
+      </label>
+      <button type="submit">자동 정렬</button>
+    </form>
+    <p id="rating-hint" class="feedback" hidden>리뷰 없는 곡은 맨 뒤로 갑니다.</p>
+  </template>
+</main>
+</body>
+</html>

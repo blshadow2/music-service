@@ -370,3 +370,93 @@ button:disabled {
 [hidden] {
   display: none !important;
 }
+
+.entry-list,
+.recommendation-grid {
+  list-style: none;
+}
+
+.entry-list > li {
+  padding-block: 12px;
+  border-bottom: 1px solid #444;
+}
+
+.entry-list h2 {
+  font-size: 1.1rem;
+}
+
+.recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.recommendation-grid > li {
+  padding: 14px;
+  border: 1px solid #444;
+  border-radius: 12px;
+  background: #191919;
+}
+
+.visibility-badge {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid #666;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.checkbox-label,
+.row-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.checkbox-label {
+  gap: 8px;
+}
+
+.row-tools {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.preserve-lines {
+  white-space: pre-wrap;
+}
+
+#table-wrap {
+  border: 1px solid #333;
+  border-radius: 12px;
+}
+
+@media (max-width: 520px) {
+  .playlist-table {
+    table-layout: fixed;
+  }
+
+  .playlist-table th,
+  .playlist-table td {
+    padding: 5px 3px;
+  }
+
+  .playlist-table th:first-child {
+    width: 2.4rem;
+  }
+
+  .playlist-table th:nth-child(4) {
+    width: 2.6rem;
+  }
+
+  .playlist-table th:nth-child(5) {
+    width: 3.2rem;
+  }
+
+  .playlist-table button {
+    padding: 5px 4px;
+  }
+}

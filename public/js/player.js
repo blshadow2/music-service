@@ -4,7 +4,7 @@ export function makeEmbedUrl(videoId) {
   return `https://www.youtube.com/embed/${videoId}`;
 }
 
-export function playSong(frame, placeholder, song) {
+export function playSong(frame, placeholder, song, { autoplay = false, restart = false } = {}) {
   const url = makeEmbedUrl(song.videoId);
   if (!url) {
     resetPlayer(frame, placeholder);
@@ -12,7 +12,8 @@ export function playSong(frame, placeholder, song) {
   }
 
   frame.title = `${song.title} YouTube 영상`;
-  if (frame.getAttribute("src") !== url) frame.src = url;
+  const source = autoplay ? `${url}?autoplay=1` : url;
+  if (restart || frame.getAttribute("src") !== source) frame.src = source;
   frame.style.display = "block";
   placeholder.hidden = true;
 }
