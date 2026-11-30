@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>곡 목록 | 음악 플레이리스트</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/songs.js"></script>
+</head>
+<body>
+  <header id="nav"></header>
+  <main>
+    <section>
+      <h1>곡 목록</h1>
+      <form id="filters" class="filters">
+        <label>검색어 <input name="q" type="search" placeholder="곡 제목 또는 가수"></label>
+        <label>가수 <input name="artist" type="search"></label>
+        <label>정렬
+          <select name="sort">
+            <option value="title">제목</option>
+            <option value="artist">가수</option>
+            <option value="newest">최신</option>
+            <option value="rating">평균 별점</option>
+          </select>
+        </label>
+        <button type="submit">검색</button>
+      </form>
+      <div id="playlist-controls">
+        <p id="playlist-hint" role="status"></p>
+        <a id="playlist-login" hidden>로그인</a>
+        <label id="playlist-label" hidden>담을 플레이리스트 <select id="playlist"></select></label>
+        <p id="playlist-feedback" class="feedback" role="status"></p>
+      </div>
+      <p id="song-feedback" class="feedback" role="status"></p>
+      <div id="songs-results" class="table-wrap" tabindex="0" role="region" aria-label="곡 검색 결과" hidden>
+        <table class="songs-table">
+          <thead>
+            <tr><th scope="col">제목</th><th scope="col">가수</th><th scope="col">평균 별점</th><th scope="col">리뷰 수</th><th scope="col">담기</th></tr>
+          </thead>
+          <tbody id="songs"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,127 @@
+import { api, loginUrl, showError, showMessage } from "./api.js";
+import { getMe, renderNav } from "./nav.js";
+import { playSong } from "./player.js";
+
+const songId = new URLSearchParams(location.search).get("id");
+const form = document.querySelector("#review-form");
+const saveButton = document.querySelector("#save-review");
+const deleteButton = document.querySelector("#delete-review");
+const feedback = document.querySelector("#review-feedback");
+const loadFeedback = document.querySelector("#load-feedback");
+const detail = document.querySelector("#song-detail");
+
+let me;
+let ownReview;
+let saving = false;
+
+function renderReviews(reviews) {
+  const list = document.querySelector("#reviews");
+  list.replaceChildren();
+  for (const review of reviews) {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = review.user.name;
+    const rating = document.createElement("p");
+    rating.textContent = `${"★".repeat(review.rating)} ${review.rating}/5`;
+    const content = document.createElement("p");
+    content.textContent = review.content;
+    const time = document.createElement("time");
+    time.dateTime = review.updatedAt;
+    time.textContent = new Date(review.updatedAt).toLocaleString("ko-KR");
+    item.append(name, rating, content, time);
+    list.append(item);
+  }
+  document.querySelector("#reviews-empty").hidden = reviews.length > 0;
+}
+
+function renderReviewForm(reviews) {
+  document.querySelector("#review-auth").hidden = !!me;
+  form.hidden = !me;
+  ownReview = reviews.find((review) => review.user.id === me?.id);
+  form.elements.rating.value = ownReview?.rating ?? 5;
+  form.elements.content.value = ownReview?.content ?? "";
+  saveButton.textContent = ownReview ? "리뷰 수정" : "리뷰 작성";
+  deleteButton.hidden = !ownReview;
+}
+
+// 곡과 리뷰를 함께 갱신한다. 400·404는 초기 로딩 또는 저장을 호출한 쪽에서 표시한다.
+async function loadSong() {
+  const [{ song }, { reviews }] = await Promise.all([
+    api(`/songs/${songId}`),
+    api(`/songs/${songId}/reviews`),
+  ]);
+
+  document.title = `${song.title} | 음악 플레이리스트`;
+  document.querySelector("#song-title").textContent = song.title;
+  document.querySelector("#song-artist").textContent = song.artist;
+  const rating = song.avgRating?.toFixed(1) ?? "-";
+  document.querySelector("#song-rating").textContent = `평균 별점 ${rating} · 리뷰 ${song.reviewCount}개`;
+  playSong(document.querySelector("#player"), document.querySelector("#player-placeholder"), song);
+  renderReviews(reviews);
+  renderReviewForm(reviews);
+  detail.hidden = false;
+  showMessage(loadFeedback, "");
+}
+
+// 리뷰 요청을 한 번씩 처리한다. 400·403·404·409는 폼에 표시하고 401은 로그인으로 이동한다.
+async function saveReview(path, options, message) {
+  saving = true;
+  saveButton.disabled = true;
+  deleteButton.disabled = true;
+  showMessage(feedback, "");
+  try {
+    await api(path, options);
+    try {
+      await loadSong();
+      showMessage(feedback, message);
+    } catch (error) {
+      form.hidden = true;
+      showError(feedback, new Error(`${message} 최신 정보를 보려면 새로고침해 주세요. ${error.message}`));
+    }
+  } catch (error) {
+    showError(feedback, error);
+  } finally {
+    saving = false;
+    saveButton.disabled = false;
+    deleteButton.disabled = false;
+  }
+}
+
+// 내 리뷰의 유무에 따라 작성하거나 수정한다. 400·409 등은 saveReview에서 표시한다.
+function submitReview(event) {
+  event.preventDefault();
+  if (saving) return;
+  const body = { rating: Number(form.elements.rating.value), content: form.elements.content.value };
+  if (ownReview) {
+    saveReview(`/reviews/${ownReview.id}`, { method: "PATCH", body }, "리뷰를 수정했습니다.");
+  } else {
+    saveReview(`/songs/${songId}/reviews`, { method: "POST", body }, "리뷰를 작성했습니다.");
+  }
+}
+
+// 삭제를 확인하고 내 리뷰를 삭제한다. 403·404 등은 saveReview에서 표시한다.
+function deleteReview() {
+  if (saving || !ownReview || !window.confirm("리뷰를 삭제할까요?")) return;
+  saveReview(`/reviews/${ownReview.id}`, { method: "DELETE" }, "리뷰를 삭제했습니다.");
+}
+
+// id가 없거나 잘못되면 요청 없이 오류를 표시한다. 조회의 400·404도 같은 영역에 표시한다.
+async function init() {
+  if (!/^[0-9]+$/.test(songId ?? "") || !Number.isSafeInteger(Number(songId)) || Number(songId) < 1) {
+    showError(loadFeedback, new Error("올바른 곡 ID를 입력해 주세요."));
+    return;
+  }
+
+  document.querySelector("#review-login").href = loginUrl();
+  form.addEventListener("submit", submitReview);
+  deleteButton.addEventListener("click", deleteReview);
+  try {
+    me = await getMe();
+    await loadSong();
+  } catch (error) {
+    showError(loadFeedback, error);
+  }
+}
+
+renderNav();
+init();

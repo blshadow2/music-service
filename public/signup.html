@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회원가입 | 음악 플레이리스트</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/signup.js"></script>
+</head>
+<body>
+  <header id="nav"></header>
+  <main>
+    <section class="auth">
+      <h1>회원가입</h1>
+      <form id="signup-form" method="post" novalidate>
+        <label>이름 <input name="name" autocomplete="name" required></label>
+        <label>이메일 <input name="email" type="email" autocomplete="email" required></label>
+        <label>비밀번호 <input name="password" type="password" autocomplete="new-password" required></label>
+        <div class="form-actions"><button type="submit">회원가입</button> <a href="/login.html">로그인</a></div>
+      </form>
+      <p id="feedback" class="feedback" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
