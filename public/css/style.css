@@ -134,7 +134,6 @@ a {
 .side-nav {
   display: grid;
   gap: 4px;
-  margin-top: 12px;
 }
 
 .side-nav a {
@@ -170,7 +169,12 @@ a {
 .side-divider {
   margin: 16px 12px;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* 로고 줄과 메뉴 사이: 위는 조금, 아래는 메뉴와 같은 간격 */
+.side-divider-top {
+  margin: 12px 12px 16px;
 }
 
 .side-library {

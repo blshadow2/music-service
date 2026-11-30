@@ -123,7 +123,9 @@ export async function renderNav() {
   const feedback = block("p", "feedback");
   feedback.setAttribute("role", "status");
   account.append(feedback);
-  header.replaceChildren(wordmark(), mainMenu(), block("hr", "side-divider"), library, account);
+  header.replaceChildren(
+    wordmark(), block("hr", "side-divider side-divider-top"), mainMenu(), block("hr", "side-divider"), library, account,
+  );
 
   try {
     const user = await getMe();
