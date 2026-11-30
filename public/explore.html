@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>탐색 | 음악 플레이리스트</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/explore.js"></script>
+</head>
+<body>
+<header id="nav"></header>
+<main>
+  <section>
+    <h1>탐색</h1>
+    <form id="search" class="filters" role="search">
+      <label><span class="visually-hidden">공개 플레이리스트 제목 검색</span><input name="q" type="search" maxlength="100" placeholder="다른 사람의 공개 플레이리스트 제목"></label>
+      <button class="soft-button" type="submit">검색</button>
+    </form>
+    <h2 id="results-heading">최근 공개된 플레이리스트</h2>
+    <p id="list-feedback" class="feedback" role="status"></p>
+    <ul id="playlists" class="entry-list"></ul>
+  </section>
+  <section>
+    <h2>추천 플레이리스트</h2>
+    <p id="recommendation-reason" class="section-note"></p>
+    <p id="recommendation-feedback" class="feedback" role="status"></p>
+    <ul id="recommendations" class="recommendation-grid"></ul>
+  </section>
+</main>
+</body>
+</html>
