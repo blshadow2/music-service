@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 음악 플레이리스트 아이콘: 작업 포털 아이콘과 같은 틀(검은 바탕, 테두리, 흰 선, 초록 점)에 재생목록과 재생 삼각형 -->
+  <rect width="64" height="64" rx="14" fill="#000"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#3a3a3f" stroke-width="3"/>
+  <path d="M15 23H34M15 34H28M15 45H34" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <path d="M40 26.5L51.5 35L40 43.5Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="50.5" cy="14.5" r="6" fill="#1ed760"/>
+</svg>

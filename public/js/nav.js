@@ -34,9 +34,12 @@ function brandPanel() {
   const brand = panel("side-brand");
   const wordmark = link("/", "");
   wordmark.className = "wordmark";
-  const mark = element("span", "");
+  const mark = document.createElement("img");
   mark.className = "wordmark-mark";
-  mark.append(icon("play", { filled: true }));
+  mark.src = "/favicon.svg";
+  mark.alt = "";
+  mark.width = 28;
+  mark.height = 28;
   wordmark.append(mark, "음악 플레이리스트");
 
   const nav = element("nav", "");
