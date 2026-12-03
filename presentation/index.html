@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>음악 플레이리스트 서비스</title>
+  <link rel="stylesheet" href="assets/deck.css">
+  <script defer src="assets/anim.js"></script>
+  <script defer src="assets/code.js"></script>
+  <script defer src="assets/deck.js"></script>
+  <script defer src="sections/00-intro.js"></script>
+  <script defer src="sections/10-closing.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="음악 플레이리스트 서비스 발표">
+    <article id="slide"></article>
+    <footer id="status">
+      <span id="part"></span>
+      <progress id="progress" aria-label="발표 진행률"></progress>
+      <output id="number"></output>
+    </footer>
+    <aside id="timer" hidden aria-label="발표 타이머"></aside>
+    <aside id="notes" hidden aria-label="발표자 노트"></aside>
+    <dialog id="overview" aria-labelledby="overview-title">
+      <header><h2 id="overview-title">슬라이드 목록</h2><button id="close-overview" type="button">닫기</button></header>
+      <ol id="slide-list"></ol>
+    </dialog>
+  </main>
+</body>
+</html>
