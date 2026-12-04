@@ -1,6 +1,7 @@
 import { api, loginUrl, showError, showMessage } from "./api.js";
 import { getMe, renderNav } from "./nav.js";
 import { buildSongQuery } from "./song-filters.js";
+import { icon, trackCell } from "./ui.js";
 
 const filters = document.querySelector("#filters");
 const results = document.querySelector("#songs-results");
@@ -19,24 +20,23 @@ function appendCell(row, text, className = "") {
   return cell;
 }
 
+// 곡마다 순번, 썸네일·제목·가수, 별점 집계, 담기 버튼을 한 줄로 표시한다.
 function renderSongs(songs) {
   rows.replaceChildren();
-  for (const song of songs) {
+  for (const [index, song] of songs.entries()) {
     const row = rows.insertRow();
-    const link = document.createElement("a");
-    link.href = `/song.html?${new URLSearchParams({ id: song.id })}`;
-    link.textContent = song.title;
-    appendCell(row, "", "song-title").append(link);
-    appendCell(row, song.artist, "artist");
-    appendCell(row, song.avgRating?.toFixed(1) ?? "-");
-    appendCell(row, song.reviewCount);
+    appendCell(row, index + 1, "col-num");
+    appendCell(row, "").append(trackCell(song));
+    appendCell(row, song.avgRating?.toFixed(1) ?? "-", "col-figure");
+    appendCell(row, song.reviewCount, "col-figure");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "담기";
+    button.className = "sub-button compact";
+    button.append(icon("plus"), "담기");
     button.setAttribute("aria-label", `${song.title} 담기`);
     button.disabled = !playlist.value;
     button.addEventListener("click", () => addSong(song.id, button));
-    appendCell(row, "").append(button);
+    appendCell(row, "", "col-action").append(button);
   }
 }
 

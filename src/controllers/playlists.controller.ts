@@ -30,6 +30,23 @@ export const listPlaylists: RequestHandler = async (req, res) => {
   res.json({ playlists: playlists.map(formatPlaylist) });
 };
 
+// 다른 사용자의 공개 플레이리스트를 최근 수정순으로 최대 50개 반환한다.
+// 검색어는 제목 부분 일치이고, 생략하면 최근 공개 목록을 보여 준다. 잘못된 쿼리는 400이다.
+export const listPublicPlaylists: RequestHandler = async (req, res) => {
+  const { q } = matchedData<{ q?: string }>(req, { locations: ["query"] });
+  const playlists = await prisma.playlist.findMany({
+    where: {
+      isPublic: true,
+      userId: { not: req.user!.id },
+      title: q === undefined ? undefined : { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" },
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: 50,
+    include: playlistSummaryRelations,
+  });
+  res.json({ playlists: playlists.map(formatPlaylist) });
+};
+
 // 검증된 입력으로 내 플레이리스트를 만들고 201을 반환한다. 잘못된 입력은 400이다.
 export const createPlaylist: RequestHandler = async (req, res) => {
   const { title, description, isPublic } = matchedData(req, { locations: ["body"] });

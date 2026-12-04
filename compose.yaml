@@ -1,0 +1,21 @@
+# 음악 VM에서 실행: sudo docker compose up -d --build
+# DB는 Supabase를 쓰므로 컨테이너는 앱 하나뿐이다. 접속 정보는 같은 폴더의 .env에 둔다.
+services:
+  app:
+    build: .
+    image: music-playlist:local
+    env_file: .env
+    environment:
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m

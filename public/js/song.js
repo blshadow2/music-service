@@ -1,6 +1,7 @@
 import { api, loginUrl, showError, showMessage } from "./api.js";
 import { getMe, renderNav } from "./nav.js";
 import { playSong } from "./player.js";
+import { thumbnailUrl } from "./ui.js";
 
 const songId = new URLSearchParams(location.search).get("id");
 const form = document.querySelector("#review-form");
@@ -19,16 +20,24 @@ function renderReviews(reviews) {
   list.replaceChildren();
   for (const review of reviews) {
     const item = document.createElement("li");
+    const head = document.createElement("div");
+    head.className = "review-head";
     const name = document.createElement("strong");
     name.textContent = review.user.name;
-    const rating = document.createElement("p");
-    rating.textContent = `${"★".repeat(review.rating)} ${review.rating}/5`;
-    const content = document.createElement("p");
-    content.textContent = review.content;
+    const stars = document.createElement("span");
+    stars.className = "stars";
+    stars.setAttribute("aria-hidden", "true");
+    stars.textContent = "★".repeat(review.rating);
+    const rating = document.createElement("span");
+    rating.className = "stars-label";
+    rating.textContent = `${review.rating}/5`;
     const time = document.createElement("time");
     time.dateTime = review.updatedAt;
     time.textContent = new Date(review.updatedAt).toLocaleString("ko-KR");
-    item.append(name, rating, content, time);
+    head.append(name, stars, rating, time);
+    const content = document.createElement("p");
+    content.textContent = review.content;
+    item.append(head, content);
     list.append(item);
   }
   document.querySelector("#reviews-empty").hidden = reviews.length > 0;
@@ -56,10 +65,14 @@ async function loadSong() {
   document.querySelector("#song-artist").textContent = song.artist;
   const rating = song.avgRating?.toFixed(1) ?? "-";
   document.querySelector("#song-rating").textContent = `평균 별점 ${rating} · 리뷰 ${song.reviewCount}개`;
-  playSong(document.querySelector("#player"), document.querySelector("#player-placeholder"), song);
+  document.querySelector("#song-cover").src = thumbnailUrl(song.videoId, "hqdefault");
+  const frame = document.querySelector("#player");
+  playSong(frame, document.querySelector("#player-placeholder"), song);
+  document.querySelector("#now-panel").classList.toggle("is-idle", !frame.hasAttribute("src"));
   renderReviews(reviews);
   renderReviewForm(reviews);
   detail.hidden = false;
+  document.querySelector("#now-panel").hidden = false;
   showMessage(loadFeedback, "");
 }
 
