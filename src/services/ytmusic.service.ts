@@ -5,6 +5,7 @@ import { prisma } from "../config/prisma.js";
 import { normalizeArtist } from "../utils/artist.js";
 import { AppError } from "../utils/AppError.js";
 import { playlistSummaryRelations } from "../utils/ownership.js";
+import { songKey } from "../utils/songKey.js";
 import { isYouTubeVideoId } from "../utils/youtube.js";
 import { playlistDescriptionMaxLength, playlistTitleMaxLength } from "../validators/playlist.validator.js";
 
@@ -101,22 +102,54 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
       throw new AppError(404, "NOT_FOUND", "불러올 수 있는 곡이 없습니다.");
     }
 
-    const videoIds = songs.map(({ videoId }) => videoId);
-    const playlist = await prisma.$transaction(async (tx) => {
-      // 겹치는 곡이 있는 요청끼리 같은 순서로 삽입하고, 기존 곡은 그대로 사용한다.
-      const songData = songs.map((song) => ({ ...song, createdById: userId }))
-        .sort((a, b) => a.videoId < b.videoId ? -1 : 1);
-      for (let offset = 0; offset < songData.length; offset += batchSize) {
+    const { playlist, importedCount } = await prisma.$transaction(async (tx) => {
+      const existingSongs = await tx.song.findMany({
+        select: { id: true, videoId: true, title: true, artist: true },
+        orderBy: { id: "asc" },
+      });
+      const songIds = new Map(existingSongs.map(({ id, videoId }) => [videoId, id]));
+      const videoIdsByKey = new Map<string, string>();
+      for (const { videoId, title, artist } of existingSongs) {
+        const key = songKey(title, artist);
+        if (key !== null && !videoIdsByKey.has(key)) videoIdsByKey.set(key, videoId);
+      }
+
+      const selectedVideoIds = new Set<string>();
+      const newSongs = [];
+      for (const song of songs) {
+        if (songIds.has(song.videoId)) {
+          selectedVideoIds.add(song.videoId);
+          continue;
+        }
+
+        const key = songKey(song.title, song.artist);
+        const matchedVideoId = key === null ? undefined : videoIdsByKey.get(key);
+        if (matchedVideoId !== undefined) {
+          selectedVideoIds.add(matchedVideoId);
+          continue;
+        }
+
+        selectedVideoIds.add(song.videoId);
+        if (key !== null) videoIdsByKey.set(key, song.videoId);
+        newSongs.push({ ...song, createdById: userId });
+      }
+
+      // 겹치는 곡이 있는 요청끼리 같은 순서로 삽입한다.
+      newSongs.sort((a, b) => a.videoId < b.videoId ? -1 : 1);
+      for (let offset = 0; offset < newSongs.length; offset += batchSize) {
         await tx.song.createMany({
-          data: songData.slice(offset, offset + batchSize),
+          data: newSongs.slice(offset, offset + batchSize),
           skipDuplicates: true,
         });
       }
-      const savedSongs = await tx.song.findMany({
-        where: { videoId: { in: videoIds } },
-        select: { id: true, videoId: true },
-      });
-      const songIds = new Map(savedSongs.map(({ id, videoId }) => [videoId, id]));
+      if (newSongs.length > 0) {
+        // 동시에 같은 영상을 등록한 요청이 있어도 먼저 저장된 곡의 ID를 사용한다.
+        const savedSongs = await tx.song.findMany({
+          where: { videoId: { in: newSongs.map(({ videoId }) => videoId) } },
+          select: { id: true, videoId: true },
+        });
+        for (const { id, videoId } of savedSongs) songIds.set(videoId, id);
+      }
       const { id: playlistId } = await tx.playlist.create({
         data: {
           userId,
@@ -126,16 +159,19 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
         },
         select: { id: true },
       });
-      const items = videoIds.map((id, position) => ({ playlistId, songId: songIds.get(id)!, position }));
+      const items = [...selectedVideoIds].map((videoId, position) => ({
+        playlistId, songId: songIds.get(videoId)!, position,
+      }));
       for (let offset = 0; offset < items.length; offset += batchSize) {
         await tx.playlistItem.createMany({ data: items.slice(offset, offset + batchSize) });
       }
-      return tx.playlist.findUniqueOrThrow({
+      const playlist = await tx.playlist.findUniqueOrThrow({
         where: { id: playlistId },
         include: playlistSummaryRelations,
       });
+      return { playlist, importedCount: items.length };
     });
-    return { playlist, importedCount: songs.length, skippedCount: tracks.length - songs.length, truncated };
+    return { playlist, importedCount, skippedCount: tracks.length - importedCount, truncated };
   } finally {
     activeImports -= 1;
   }
