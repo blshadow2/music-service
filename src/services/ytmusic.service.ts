@@ -10,6 +10,8 @@ import { playlistDescriptionMaxLength, playlistTitleMaxLength } from "../validat
 
 const runFile = promisify(execFile);
 const script = fileURLToPath(new URL("../../scripts/ytmusic_playlist.py", import.meta.url));
+const maxTracks = 500;
+const batchSize = 200;
 const maxConcurrentImports = 2;
 let activeImports = 0;
 
@@ -54,7 +56,7 @@ async function fetchPlaylist(playlistId: string): Promise<ImportedPlaylist> {
   if (
     !output || typeof output.title !== "string" || !output.title.trim() ||
     (output.description !== null && typeof output.description !== "string") ||
-    !Array.isArray(output.tracks) || output.tracks.length > 200 || typeof output.truncated !== "boolean"
+    !Array.isArray(output.tracks) || output.tracks.length > maxTracks || typeof output.truncated !== "boolean"
   ) {
     throw upstreamFailure();
   }
@@ -102,24 +104,34 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
     const videoIds = songs.map(({ videoId }) => videoId);
     const playlist = await prisma.$transaction(async (tx) => {
       // 겹치는 곡이 있는 요청끼리 같은 순서로 삽입하고, 기존 곡은 그대로 사용한다.
-      await tx.song.createMany({
-        data: songs.map((song) => ({ ...song, createdById: userId }))
-          .sort((a, b) => a.videoId < b.videoId ? -1 : 1),
-        skipDuplicates: true,
-      });
+      const songData = songs.map((song) => ({ ...song, createdById: userId }))
+        .sort((a, b) => a.videoId < b.videoId ? -1 : 1);
+      for (let offset = 0; offset < songData.length; offset += batchSize) {
+        await tx.song.createMany({
+          data: songData.slice(offset, offset + batchSize),
+          skipDuplicates: true,
+        });
+      }
       const savedSongs = await tx.song.findMany({
         where: { videoId: { in: videoIds } },
         select: { id: true, videoId: true },
       });
       const songIds = new Map(savedSongs.map(({ id, videoId }) => [videoId, id]));
-      return tx.playlist.create({
+      const { id: playlistId } = await tx.playlist.create({
         data: {
           userId,
           title: truncate(title.trim(), playlistTitleMaxLength),
           description: description === null ? null : truncate(description, playlistDescriptionMaxLength),
           isPublic: false,
-          items: { createMany: { data: videoIds.map((id, position) => ({ songId: songIds.get(id)!, position })) } },
         },
+        select: { id: true },
+      });
+      const items = videoIds.map((id, position) => ({ playlistId, songId: songIds.get(id)!, position }));
+      for (let offset = 0; offset < items.length; offset += batchSize) {
+        await tx.playlistItem.createMany({ data: items.slice(offset, offset + batchSize) });
+      }
+      return tx.playlist.findUniqueOrThrow({
+        where: { id: playlistId },
         include: playlistSummaryRelations,
       });
     });

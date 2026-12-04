@@ -17,11 +17,16 @@ export async function lockPlaylist(tx: Prisma.TransactionClient, playlistId: num
 
 // 주어진 곡 순서를 위치 0부터 저장한다. 저장 중에 수록 항목이 사라지면 404다.
 async function savePositions(tx: Prisma.TransactionClient, playlistId: number, songIds: number[]) {
-  for (const [position, songId] of songIds.entries()) {
-    await tx.playlistItem.update({
-      where: { playlistId_songId: { playlistId, songId } },
-      data: { position },
-    });
+  if (songIds.length === 0) return;
+
+  const updated = await tx.$executeRaw`
+    UPDATE "PlaylistItem" AS item
+    SET "position" = positions.ordinal - 1
+    FROM unnest(${songIds}::int[]) WITH ORDINALITY AS positions("songId", ordinal)
+    WHERE item."playlistId" = ${playlistId} AND item."songId" = positions."songId"
+  `;
+  if (updated !== songIds.length) {
+    throw new AppError(404, "NOT_FOUND", "데이터를 찾을 수 없습니다.");
   }
 }
 

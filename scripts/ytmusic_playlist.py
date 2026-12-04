@@ -3,7 +3,7 @@ import sys
 from contextlib import redirect_stdout
 
 
-MAX_TRACKS = 200
+MAX_TRACKS = 500
 
 
 def playlist_rows(value):
@@ -35,7 +35,7 @@ def read_playlist(playlist_id):
             return response
 
     client = PlaylistClient()
-    # 페이지 경계에서도 201번째 곡이 있는지 확인한다.
+    # 페이지 경계에서도 상한을 넘는 곡이 있는지 확인한다.
     playlist = client.get_playlist(playlist_id, limit=MAX_TRACKS + 1)
     tracks = playlist["tracks"]
     if len(client.rows) != len(tracks):
