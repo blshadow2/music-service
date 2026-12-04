@@ -8,7 +8,8 @@ const { pathToFileURL } = require('node:url');
 const expectedParts = [
   ['intro', 0, '소개', 3, 20 / 60],
   ['closing', 10, '마무리', 1, 10 / 60],
-  ['architecture', 20, '부록: 구조와 기본 기능', 5, 0]
+  ['architecture', 20, '부록: 구조와 기본 기능', 5, 0],
+  ['features', 30, '부록: 고유 기능', 6, 0]
 ];
 
 function observeSections() {
