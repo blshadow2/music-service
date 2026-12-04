@@ -4,6 +4,7 @@ import { prisma } from "../config/prisma.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { lockPlaylist, reorderItems, sortItems } from "../services/playlist-order.service.js";
 import type { SortDirection, SortField } from "../services/playlist-order.service.js";
+import { importYouTubePlaylist } from "../services/ytmusic.service.js";
 import { AppError } from "../utils/AppError.js";
 import {
   findOwnedPlaylist, findViewablePlaylist, playlistItemFields, playlistSummaryRelations,
@@ -55,6 +56,21 @@ export const createPlaylist: RequestHandler = async (req, res) => {
     include: playlistSummaryRelations,
   });
   res.status(201).json({ playlist: formatPlaylist(playlist) });
+};
+
+export const importPlaylist: RequestHandler = async (req, res) => {
+  const { url: playlistId } = matchedData<{ url: string }>(req, { locations: ["body"] });
+  try {
+    const { playlist, ...counts } = await importYouTubePlaylist(playlistId, req.user!.id);
+    res.status(201).json({ playlist: formatPlaylist(playlist), ...counts });
+  } catch (error) {
+    // 공통 오류 처리기는 5xx를 500으로 보내므로 외부 조회 오류는 여기서 응답한다.
+    if (error instanceof AppError && (error.status === 502 || error.status === 503)) {
+      res.status(error.status).json({ error: { code: error.code, message: error.message } });
+      return;
+    }
+    throw error;
+  }
 };
 
 // 상세 응답을 공통 형식으로 만든다. 없는 목록은 404, 남의 비공개 목록은 403이다.

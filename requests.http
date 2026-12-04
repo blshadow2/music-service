@@ -153,8 +153,14 @@ GET {{baseUrl}}/api/playlists/3
 ### 30. 공개 플레이리스트 추천 조회 (4번이 1위) → 200
 GET {{baseUrl}}/api/recommendations/playlists
 
-### 31. 로그아웃 → 204
+### 31. 잘못된 링크로 재생목록 불러오기 → 400
+POST {{baseUrl}}/api/playlists/import
+Content-Type: application/json
+
+{"url":"https://example.com/playlist?list=PL0123456789"}
+
+### 32. 로그아웃 → 204
 POST {{baseUrl}}/api/auth/logout
 
-### 32. 로그아웃 상태에서 플레이리스트 추천 조회 → 401
+### 33. 로그아웃 상태에서 플레이리스트 추천 조회 → 401
 GET {{baseUrl}}/api/recommendations/playlists

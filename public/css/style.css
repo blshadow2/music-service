@@ -636,6 +636,15 @@ input[type="checkbox"] {
   margin-top: 32px;
 }
 
+.playlist-import {
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.playlist-import p {
+  margin: 0;
+}
+
 .filters label {
   flex: 1 1 200px;
   min-width: 0;

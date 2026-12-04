@@ -10,11 +10,20 @@ COPY prisma ./prisma
 RUN DIRECT_URL="postgresql://build:build@localhost:5432/build" npm ci \
  && npm cache clean --force
 
+COPY requirements.txt ./
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates python3-venv \
+ && rm -rf /var/lib/apt/lists/* \
+ && python3 -m venv /opt/ytmusic-venv \
+ && /opt/ytmusic-venv/bin/python -m pip install --no-cache-dir -r requirements.txt
+
 COPY src ./src
 COPY public ./public
+COPY scripts ./scripts
 
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    PYTHON_BIN=/opt/ytmusic-venv/bin/python
 
 USER node
 EXPOSE 3000

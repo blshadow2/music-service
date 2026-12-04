@@ -5,6 +5,9 @@ import { element, link, modifiedTime, playlistCover, playlistSearch, visibilityB
 const form = document.querySelector("#search");
 const list = document.querySelector("#playlists");
 const feedback = document.querySelector("#list-feedback");
+const importForm = document.querySelector("#playlist-import");
+const importButton = importForm.querySelector("button[type=submit]");
+const importFeedback = document.querySelector("#import-feedback");
 let searchVersion = 0;
 
 function playlistLink(playlist) {
@@ -55,7 +58,38 @@ function submitSearch(event) {
   loadPlaylists();
 }
 
+function setImportPending(pending) {
+  importButton.disabled = pending;
+  importForm.elements.url.readOnly = pending;
+}
+
+async function submitImport(event) {
+  event.preventDefault();
+  if (importButton.disabled) return;
+
+  setImportPending(true);
+  showMessage(importFeedback, "불러오는 중입니다.");
+  try {
+    const { playlist } = await api("/playlists/import", {
+      method: "POST",
+      body: { url: importForm.elements.url.value.trim() },
+      allow401: true,
+    });
+    location.assign(`/playlist.html?${new URLSearchParams({ id: playlist.id })}`);
+  } catch (error) {
+    showError(importFeedback, error);
+    setImportPending(false);
+  }
+}
+
 form.addEventListener("submit", submitSearch);
+importForm.addEventListener("submit", submitImport);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    setImportPending(false);
+    showMessage(importFeedback, "");
+  }
+});
 window.addEventListener("popstate", loadPlaylists);
 renderNav();
 loadPlaylists();

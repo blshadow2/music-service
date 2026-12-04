@@ -21,5 +21,23 @@ export function extractVideoId(url: string): string | null {
     videoId = searchParams.get("v");
   }
 
-  return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : null;
+  return isYouTubeVideoId(videoId) ? videoId : null;
+}
+
+export function isYouTubeVideoId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{11}$/.test(value);
+}
+
+export function extractPlaylistId(url: string): string | null {
+  const parsed = URL.parse(url);
+  if (
+    !parsed || parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port ||
+    !["music.youtube.com", "www.youtube.com", "youtube.com"].includes(parsed.hostname) ||
+    !["/playlist", "/watch"].includes(parsed.pathname)
+  ) {
+    return null;
+  }
+
+  const id = parsed.searchParams.get("list");
+  return id && /^PL[A-Za-z0-9_-]{10,}$/.test(id) ? id : null;
 }

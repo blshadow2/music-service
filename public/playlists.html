@@ -22,6 +22,18 @@
         새 플레이리스트
       </a>
     </div>
+    <form id="playlist-import" class="playlist-import">
+      <div class="filters">
+        <label>
+          <span class="visually-hidden">YouTube 재생목록 링크</span>
+          <input name="url" type="url" placeholder="YouTube 또는 YouTube Music 재생목록 링크"
+            aria-describedby="import-help" required>
+        </label>
+        <button class="soft-button" type="submit">불러오기</button>
+      </div>
+      <p id="import-help" class="section-note">공개·일부 공개 재생목록의 처음 200곡까지 확인하고, 중복 곡은 제외합니다.</p>
+      <p id="import-feedback" class="feedback" role="status"></p>
+    </form>
     <form id="search" class="filters" role="search">
       <label><span class="visually-hidden">제목 검색</span><input name="q" type="search" maxlength="100" placeholder="플레이리스트 제목"></label>
       <button class="soft-button" type="submit">검색</button>

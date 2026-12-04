@@ -1,8 +1,13 @@
 import { body, query } from "express-validator";
+import { extractPlaylistId } from "../utils/youtube.js";
+
+export const playlistTitleMaxLength = 100;
+export const playlistDescriptionMaxLength = 500;
 
 function titleRule() {
   return body("title").isString().withMessage("제목을 입력해 주세요.").bail()
-    .trim().isLength({ min: 1, max: 100 }).withMessage("제목은 1~100자여야 합니다.");
+    .trim().isLength({ min: 1, max: playlistTitleMaxLength })
+    .withMessage(`제목은 1~${playlistTitleMaxLength}자여야 합니다.`);
 }
 
 function optionalFields() {
@@ -11,7 +16,8 @@ function optionalFields() {
       .custom((value: unknown) => value === null || typeof value === "string")
       .withMessage("설명은 문자열 또는 null이어야 합니다.").bail()
       .if((value: unknown) => value !== null)
-      .isLength({ max: 500 }).withMessage("설명은 500자 이하여야 합니다."),
+      .isLength({ max: playlistDescriptionMaxLength })
+      .withMessage(`설명은 ${playlistDescriptionMaxLength}자 이하여야 합니다.`),
     body("isPublic").optional()
       .custom((value: unknown) => typeof value === "boolean")
       .withMessage("공개 여부는 boolean 값이어야 합니다."),
@@ -25,6 +31,14 @@ export const playlistListRules = [
 ];
 
 export const playlistCreateRules = [titleRule(), ...optionalFields()];
+
+export const playlistImportRules = [
+  body("url").isString().withMessage("재생목록 링크를 입력해 주세요.").bail()
+    .trim()
+    .customSanitizer(extractPlaylistId)
+    .custom((id: string | null) => id !== null)
+    .withMessage("올바른 YouTube 또는 YouTube Music 재생목록 링크를 입력해 주세요."),
+];
 
 export const playlistUpdateRules = [
   body().custom((value: unknown) =>
