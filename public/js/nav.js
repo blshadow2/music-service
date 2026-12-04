@@ -16,7 +16,7 @@ export function getMe() {
 
 // 메뉴마다 현재 위치로 표시할 화면 경로를 함께 둔다. 내 플레이리스트는 아래 "내 라이브러리"에서 연다.
 const menu = [
-  { href: "/", text: "곡 목록", icon: "home", pages: ["/", "/index.html", "/song.html"] },
+  { href: "/", text: "곡 목록", icon: "home", pages: ["/", "/index.html", "/song.html", "/song-form.html"] },
   { href: "/explore.html", text: "탐색", icon: "compass", pages: ["/explore.html"] },
   { href: "/my-reviews.html", text: "내 리뷰", icon: "star", pages: ["/my-reviews.html"] },
 ];

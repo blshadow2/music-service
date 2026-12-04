@@ -661,7 +661,7 @@ input[type="checkbox"] {
   gap: 12px;
 }
 
-/* 로그인·회원가입·플레이리스트 등록 폼 */
+/* 로그인·회원가입·곡·플레이리스트 등록 폼 */
 .auth {
   max-width: 400px;
   margin: 48px auto 0;
@@ -693,6 +693,14 @@ input[type="checkbox"] {
 .auth .form-actions a:hover {
   color: var(--text);
   text-decoration: underline;
+}
+
+.song-url-formats {
+  color: var(--text-2);
+}
+
+.song-url-formats ul {
+  padding-inline-start: 20px;
 }
 
 /* ───── 트랙 표 ───── */

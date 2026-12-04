@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>곡 등록 | 음악 플레이리스트</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/song-form.js"></script>
+</head>
+<body>
+  <header id="nav"></header>
+  <main>
+    <section class="auth">
+      <h1>곡 등록</h1>
+      <form id="song-form" method="post" novalidate>
+        <label>YouTube 링크
+          <input name="url" type="url" aria-describedby="youtube-formats" autocomplete="off" required>
+        </label>
+        <div id="youtube-formats" class="song-url-formats">
+          <p>지원하는 링크 형식</p>
+          <ul>
+            <li><code>https://music.youtube.com/watch?v=VIDEO_ID</code></li>
+            <li><code>https://www.youtube.com/watch?v=VIDEO_ID</code></li>
+            <li><code>https://youtu.be/VIDEO_ID</code></li>
+          </ul>
+        </div>
+        <label>제목 <input name="title" required></label>
+        <label>가수 <input name="artist" required></label>
+        <p id="feedback" class="feedback" role="status"></p>
+        <div class="form-actions">
+          <button type="submit">저장</button>
+          <a href="/index.html">곡 목록</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
