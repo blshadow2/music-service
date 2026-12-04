@@ -20,12 +20,11 @@ function appendCell(row, text, className = "") {
   return cell;
 }
 
-// 곡마다 순번, 썸네일·제목·가수, 별점 집계, 담기 버튼을 한 줄로 표시한다.
+// 곡마다 썸네일·제목·가수, 평균 별점, 리뷰 수, 담기 버튼을 한 줄로 표시한다.
 function renderSongs(songs) {
   rows.replaceChildren();
-  for (const [index, song] of songs.entries()) {
+  for (const song of songs) {
     const row = rows.insertRow();
-    appendCell(row, index + 1, "col-num");
     appendCell(row, "").append(trackCell(song));
     appendCell(row, song.avgRating?.toFixed(1) ?? "-", "col-figure");
     appendCell(row, song.reviewCount, "col-figure");

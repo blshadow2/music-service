@@ -754,13 +754,6 @@ tbody tr.is-playing td {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-.col-num {
-  width: 48px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .col-figure {
   width: 96px;
   color: var(--text-2);
@@ -776,6 +769,14 @@ tbody tr.is-playing td {
 
 .playlist-table {
   table-layout: fixed;
+}
+
+.playlist-table .col-num {
+  width: 56px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .playlist-table .col-added-at {
@@ -1517,16 +1518,12 @@ iframe {
     padding: 8px;
   }
 
-  .col-num {
-    width: 32px;
-  }
-
   .playlist-table :is(th, td) {
     padding-inline: 6px;
   }
 
   .playlist-table .col-num {
-    width: 28px;
+    width: 40px;
   }
 
   .playlist-table .col-added-at {
