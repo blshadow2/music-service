@@ -93,7 +93,29 @@ export const updateSong: RequestHandler = async (req, res) => {
 };
 
 // 등록자의 곡을 삭제하고 204를 반환한다. 삭제 전에 사라진 곡은 404다.
+// 곡을 지우면 리뷰와 수록 항목도 지워지므로, 다른 사용자의 것이 있으면 409로 거부한다.
 export const deleteSong: RequestHandler = async (req, res) => {
-  await prisma.song.delete({ where: { id: Number(req.params.id), createdById: req.user!.id } });
+  const songId = Number(req.params.id);
+  const userId = req.user!.id;
+  await prisma.$transaction(async (tx) => {
+    // 확인과 삭제 사이에 새 리뷰나 수록 항목이 추가되지 않도록 곡을 잠근다.
+    const rows = await tx.$queryRaw<{ id: number }[]>`
+      SELECT "id" FROM "Song" WHERE "id" = ${songId} AND "createdById" = ${userId} FOR UPDATE
+    `;
+    if (rows.length === 0) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
+
+    const review = await tx.review.findFirst({
+      where: { songId, userId: { not: userId } },
+      select: { id: true },
+    });
+    const item = review ?? await tx.playlistItem.findFirst({
+      where: { songId, playlist: { userId: { not: userId } } },
+      select: { id: true },
+    });
+    if (item) {
+      throw new AppError(409, "SONG_IN_USE", "다른 사용자가 리뷰를 쓰거나 플레이리스트에 담은 곡은 삭제할 수 없습니다.");
+    }
+    await tx.song.delete({ where: { id: songId } });
+  });
   res.status(204).end();
 };

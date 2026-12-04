@@ -14,6 +14,7 @@ const maxTracks = 500;
 const batchSize = 200;
 const maxConcurrentImports = 2;
 let activeImports = 0;
+const importingUsers = new Set<number>();
 
 type Track = { videoId?: unknown; title?: unknown; artists?: unknown } | null;
 type ImportedPlaylist = {
@@ -89,11 +90,16 @@ function truncate(text: string, maxLength: number) {
 }
 
 export async function importYouTubePlaylist(playlistId: string, userId: number) {
+  // 한 사람이 전체 동시 실행 자리를 모두 차지하지 못하게 한다.
+  if (importingUsers.has(userId)) {
+    throw new AppError(429, "TOO_MANY_IMPORTS", "이미 재생목록을 불러오고 있습니다. 끝난 뒤 다시 시도해 주세요.");
+  }
   if (activeImports >= maxConcurrentImports) {
     throw new AppError(429, "TOO_MANY_IMPORTS", "재생목록을 불러오는 요청이 많습니다. 잠시 후 다시 시도해 주세요.");
   }
 
   activeImports += 1;
+  importingUsers.add(userId);
   try {
     const { title, description, tracks, truncated } = await fetchPlaylist(playlistId);
     const songs = uniqueSongs(tracks);
@@ -138,5 +144,6 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
     return { playlist, importedCount: songs.length, skippedCount: tracks.length - songs.length, truncated };
   } finally {
     activeImports -= 1;
+    importingUsers.delete(userId);
   }
 }

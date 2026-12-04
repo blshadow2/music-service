@@ -17,6 +17,7 @@
     "csv-parse": "^6",
     "dotenv": "^17",
     "express": "^5",
+    "express-rate-limit": "^8",
     "express-session": "^1",
     "express-validator": "^7",
     "passport": "^0.7",

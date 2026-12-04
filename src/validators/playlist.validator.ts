@@ -1,5 +1,6 @@
 import { body, query } from "express-validator";
 import { extractPlaylistId } from "../utils/youtube.js";
+import { maxId } from "./common.validator.js";
 
 export const playlistTitleMaxLength = 100;
 export const playlistDescriptionMaxLength = 500;
@@ -50,7 +51,7 @@ export const playlistUpdateRules = [
 ];
 
 function isSongId(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= maxId;
 }
 
 export const playlistItemRules = [
