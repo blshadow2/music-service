@@ -37,7 +37,14 @@
       <p id="empty" class="empty-state" hidden>수록곡이 없습니다.</p>
       <div id="table-wrap" class="table-wrap" hidden>
         <table class="playlist-table">
-          <thead><tr id="columns"><th scope="col" class="col-num">#</th><th scope="col">제목</th><th scope="col" class="col-action"><span class="visually-hidden">재생</span></th></tr></thead>
+          <thead>
+            <tr id="columns">
+              <th scope="col" class="col-num">#</th>
+              <th scope="col">제목</th>
+              <th scope="col" class="col-added-at">추가한 날짜</th>
+              <th scope="col" class="col-action col-play"><span class="visually-hidden">재생</span></th>
+            </tr>
+          </thead>
           <tbody id="items"></tbody>
         </table>
       </div>
@@ -74,7 +81,7 @@
     <p id="rating-hint" class="hint" hidden>리뷰 없는 곡은 맨 뒤로 갑니다</p>
   </template>
 </main>
-<aside id="now-panel" class="now-panel is-idle" aria-label="지금 재생" hidden>
+<aside id="now-panel" class="now-panel playlist-now-panel is-idle" aria-label="지금 재생" hidden>
   <h2>지금 재생 중</h2>
   <div class="player-box">
     <p id="player-placeholder" class="empty-player">재생할 곡을 선택하세요</p>

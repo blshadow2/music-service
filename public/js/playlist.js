@@ -1,6 +1,6 @@
 import { api, showError, showMessage } from "./api.js";
 import { getMe, renderNav } from "./nav.js";
-import { playSong } from "./player.js";
+import { createPlaylistPlayer, nextPlaylistItem } from "./player.js";
 import { element, fillCover, icon, iconButton, link, playlistPath, trackCell } from "./ui.js";
 
 const path = playlistPath(new URLSearchParams(location.search).get("id"));
@@ -8,6 +8,9 @@ const feedback = document.querySelector("#feedback");
 const rows = document.querySelector("#items");
 const playFirst = document.querySelector("#play-first");
 const upNext = document.querySelector("#up-next");
+const player = createPlaylistPlayer(document.querySelector("#player"), document.querySelector("#player-placeholder"));
+const addedDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
+const unavailable = "재생할 수 있는 영상이 없습니다";
 let playlist;
 let items;
 let isOwner;
@@ -26,21 +29,40 @@ function markPlaying() {
   for (const row of rows.rows) {
     row.classList.toggle("is-playing", Number(row.dataset.songId) === playingId);
   }
-  const index = items.findIndex(({ song }) => song.id === playingId);
-  const next = index >= 0 ? items[index + 1] : undefined;
+  const next = nextPlaylistItem(items, playingId);
   upNext.hidden = !next;
   if (next) document.querySelector("#next-track").replaceChildren(trackCell(next.song));
 }
 
-function play(song, restart = false) {
-  const frame = document.querySelector("#player");
-  playSong(frame, document.querySelector("#player-placeholder"), song, { autoplay: true, restart });
-  const playing = frame.hasAttribute("src");
-  playingId = playing ? song.id : null;
-  document.querySelector("#now-panel").classList.toggle("is-idle", !playing);
-  document.querySelector("#now-title").textContent = playing ? song.title : "재생할 수 있는 영상이 없습니다";
-  document.querySelector("#now-artist").textContent = playing ? song.artist : "";
+// 현재 곡을 바꾸거나 재생을 마치면 패널과 목록 표시를 같이 갱신한다.
+function showPlayback(song, message = "") {
+  playingId = song?.id ?? null;
+  document.querySelector("#now-panel").classList.toggle("is-idle", !song);
+  document.querySelector("#now-title").textContent = song?.title ?? message;
+  document.querySelector("#now-artist").textContent = song?.artist ?? "";
   markPlaying();
+}
+
+// 종료와 오류는 현재 화면 순서를 기준으로 처리하고, 다음 곡이 없으면 재생을 정리한다.
+function finishTrack(failed) {
+  const next = nextPlaylistItem(items, playingId);
+  if (next) play(next.song);
+  else {
+    player.clear();
+    showPlayback(null, failed ? unavailable : "");
+  }
+}
+
+// 재생을 시작할 수 없는 곡은 건너뛴다. 처음부터 재생은 같은 곡도 다시 시작한다.
+function play(song, restart = false) {
+  if (!restart && song.id === playingId) return;
+  for (let track = song; track; track = nextPlaylistItem(items, track.id)?.song) {
+    if (player.play(track, finishTrack)) {
+      showPlayback(track);
+      return;
+    }
+  }
+  showPlayback(null, unavailable);
 }
 
 function move(index, offset) {
@@ -70,19 +92,28 @@ function rowTools(song, index) {
 // 표시 순서와 저장 상태를 갱신하고 소유자에게만 행 편집 버튼을 만든다.
 function renderItems() {
   rows.replaceChildren();
-  for (const [index, { song }] of items.entries()) {
+  for (const [index, { song, addedAt }] of items.entries()) {
     const row = rows.insertRow();
     row.dataset.songId = song.id;
     const number = row.insertCell();
     number.className = "col-num";
     number.textContent = index + 1;
     row.insertCell().append(trackCell(song));
+    const dateCell = row.insertCell();
+    dateCell.className = "col-added-at";
+    const date = new Date(addedAt ?? NaN);
+    if (Number.isNaN(date.getTime())) dateCell.textContent = "—";
+    else {
+      const time = element("time", addedDate.format(date));
+      time.dateTime = addedAt;
+      dateCell.append(time);
+    }
     const playCell = row.insertCell();
-    playCell.className = "col-action";
+    playCell.className = "col-action col-play";
     playCell.append(iconButton("play", `${song.title} 재생`, () => play(song), "play-small"));
     if (isOwner) {
       const toolsCell = row.insertCell();
-      toolsCell.className = "col-action";
+      toolsCell.className = "col-action col-edit";
       toolsCell.append(rowTools(song, index));
     }
   }
@@ -136,7 +167,7 @@ function mountOwnerTools() {
   });
   const toolsColumn = element("th", "");
   toolsColumn.scope = "col";
-  toolsColumn.className = "col-action";
+  toolsColumn.className = "col-action col-edit";
   toolsColumn.append(element("span", "편집"));
   toolsColumn.firstChild.className = "visually-hidden";
   document.querySelector("#columns").append(toolsColumn);
@@ -205,13 +236,14 @@ function removeSong(songId) {
   if (busy || !window.confirm(message)) return;
   return mutate(async () => {
     await api(`${path}/items/${songId}`, { method: "DELETE" });
+    // 재조회 중 영상이 끝나더라도 삭제된 곡은 현재 순서에서 빠진 상태여야 한다.
+    const remaining = playlist.items.filter(({ song }) => song.id !== songId);
+    renderPlaylist({ ...playlist, items: remaining, itemCount: remaining.length });
     try {
       const data = await api(path);
       renderPlaylist(data.playlist);
       showMessage(feedback, "수록곡을 뺐습니다");
     } catch (error) {
-      const remaining = playlist.items.filter(({ song }) => song.id !== songId);
-      renderPlaylist({ ...playlist, items: remaining, itemCount: remaining.length });
       showError(feedback, new Error(`수록곡을 뺐습니다. 최신 목록을 보려면 새로고침해 주세요. ${error.message}`));
     }
   });
