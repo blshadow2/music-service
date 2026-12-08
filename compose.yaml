@@ -1,21 +1,75 @@
-# 음악 VM에서 실행: sudo docker compose up -d --build
-# DB는 Supabase를 쓰므로 컨테이너는 앱 하나뿐이다. 접속 정보는 같은 폴더의 .env에 둔다.
+# 병합 뒤 음악 VM에서 main의 최신 코드를 받는다.
+# 같은 폴더의 .env에 POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, SESSION_SECRET과 선택 키를 설정한다.
+# sudo docker compose up -d --build
+# sudo docker compose --profile tools run --rm migrate
+# sudo docker compose --profile tools run --rm seed
+# 사이트에서 곡 305개를 확인한다.
+
+x-app-image: &app-image
+  image: music-playlist:local
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 512m
+  depends_on:
+    db:
+      condition: service_healthy
+
+x-db-url: &db-url "postgresql://${POSTGRES_USER:?POSTGRES_USER를 설정하세요}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD를 설정하세요}@db:5432/${POSTGRES_DB:?POSTGRES_DB를 설정하세요}"
+
+x-tools: &tools
+  <<: *app-image
+  profiles: ["tools"]
+  environment:
+    DATABASE_URL: *db-url
+    DIRECT_URL: *db-url
+    npm_config_cache: /tmp/npm-cache
+    XDG_CACHE_HOME: /tmp/cache
+  healthcheck:
+    disable: true
+
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:?POSTGRES_USER를 설정하세요}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD를 설정하세요}"
+      POSTGRES_DB: "${POSTGRES_DB:?POSTGRES_DB를 설정하세요}"
+    volumes:
+      - music-db-data:/var/lib/postgresql/data
+    healthcheck:
+      # TCP로 초기화용 임시 서버가 끝나고 최종 서버가 뜬 뒤를 확인한다.
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -h 127.0.0.1']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 512m
+
   app:
+    <<: *app-image
     build: .
-    image: music-playlist:local
     env_file: .env
     environment:
       PORT: "3000"
+      DATABASE_URL: *db-url
+      DIRECT_URL: *db-url
     ports:
       - "3000:3000"
     restart: unless-stopped
-    init: true
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 512m
+
+  migrate:
+    <<: *tools
+    command: ["npx", "prisma", "migrate", "deploy"]
+
+  seed:
+    <<: *tools
+    command: ["npx", "prisma", "db", "seed"]
+
+volumes:
+  music-db-data:

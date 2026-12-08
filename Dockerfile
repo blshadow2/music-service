@@ -3,7 +3,7 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# 의존성 설치. postinstall의 prisma generate는 prisma.config.ts의 env("DIRECT_URL")을 읽으므로
+# 의존성 설치. postinstall의 prisma generate가 사용할 DIRECT_URL에
 # 빌드할 때만 쓰는 임시 값을 넣는다 (실제 DB에는 접속하지 않음).
 COPY package.json package-lock.json prisma.config.ts tsconfig.json ./
 COPY prisma ./prisma
