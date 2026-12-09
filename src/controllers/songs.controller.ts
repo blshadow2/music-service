@@ -69,8 +69,16 @@ export const getSong: RequestHandler = async (req, res) => {
 };
 
 export const refreshTags: RequestHandler = async (req, res) => {
-  const song = await refreshSongTags(Number(req.params.id));
-  res.json({ song: await withRatingAndTags(song) });
+  const result = await refreshSongTags(Number(req.params.id));
+  if (result.status === "failed") {
+    res.status(503).json({ error: { code: "TAGS_UNAVAILABLE", message: "태그 서비스에 일시적으로 연결할 수 없습니다." } });
+    return;
+  }
+  if (result.status === "disabled") {
+    res.status(503).json({ error: { code: "TAGS_DISABLED", message: "태그 서비스가 비활성화되어 있습니다." } });
+    return;
+  }
+  res.json({ song: await withRatingAndTags(result.song) });
 };
 
 // 로그인 사용자의 곡을 등록한다. 입력 오류는 400, 미인증은 401, 중복은 409다.

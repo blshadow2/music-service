@@ -27,6 +27,23 @@ npm run dev
 
 PostgreSQL 데이터는 `music-db-data` 볼륨에 저장된다. DB는 Compose 내부의 `db`로 연결하며 호스트에 포트를 공개하지 않는다. 앱 로그는 `sudo docker compose logs -f app`으로 본다.
 
+### 곡 태그 일괄 조회
+
+배포 서버에서 `MUSICBRAINZ_CONTACT`를 설정한 뒤 실행한다.
+
+```sh
+sudo docker compose run --rm --no-deps app node_modules/.bin/tsx scripts/fill-tags.ts [--limit N] [--retry-untagged]
+```
+
+대괄호는 선택 옵션을 뜻한다. `--limit N`으로 이번 실행의 대상 곡 수를 제한한다.
+기본 대상은 조회 시각이 없는 곡이다. `--retry-untagged`를 추가하면 조회 시각이 있어도 MusicBrainz 태그가 없는 곡을 다시 조회한다.
+MusicBrainz 요청 간격은 프로세스마다 관리하므로 곡 불러오기와 동시에 실행하지 않는다.
+
+실패가 이어지면 다음 곡을 조회하기 전에 5초부터 두 배씩 기다린다. 5곡 연속 실패하면 중단한다.
+요약의 `태그 붙음`은 MusicBrainz 태그를 저장한 곡 수, `못 찾음`은 조회는 끝났지만 저장할 태그가 없었던 곡 수다.
+`실패`는 조회를 마치지 못한 곡 수, `남은 곡`은 이번 실행에서 선택했지만 중단 전에 시도하지 못한 곡 수다.
+실패 없이 완료하면 종료 코드 0이고, 조회 실패가 한 건이라도 있거나 실행 설정에 문제가 있으면 1이다.
+
 ### 백업과 복원
 
 배포 서버에서 다음 명령으로 백업한다. 백업은 `backups/music-<UTC 날짜와 시각>.sql.gz`에 저장된다.

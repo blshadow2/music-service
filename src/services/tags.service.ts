@@ -49,11 +49,9 @@ export async function replaceSongTags(songId: number, source: string, tags: Weig
       });
       rows.push({ songId, tagId, weight, source });
     }
-    if (rows.length) {
-      // 다른 source에서 이미 붙인 태그는 기존 연결을 보존한다.
-      await tx.songTag.createMany({ data: rows, skipDuplicates: true });
-    }
-    return song;
+    // 다른 source에서 이미 붙인 태그는 기존 연결을 보존한다.
+    const tagCount = rows.length ? (await tx.songTag.createMany({ data: rows, skipDuplicates: true })).count : 0;
+    return { song, tagCount };
   });
 }
 
@@ -64,8 +62,12 @@ export async function refreshSongTags(songId: number) {
   });
   if (!song) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
 
-  const candidates = await fetchTags(song.artist, song.title);
-  return replaceSongTags(songId, "musicbrainz", selectTags(candidates));
+  const result = await fetchTags(song.artist, song.title);
+  if (result.status === "failed" || result.status === "disabled") return result;
+
+  const tags = result.status === "ok" ? selectTags(result.tags) : [];
+  const saved = await replaceSongTags(songId, "musicbrainz", tags);
+  return { status: result.status, ...saved };
 }
 
 export async function getTagsForSongs(songIds: number[]) {
@@ -84,7 +86,10 @@ export async function getTagsForSongs(songIds: number[]) {
 async function refreshQueuedSongs(songIds: number[]) {
   for (const songId of songIds) {
     try {
-      await refreshSongTags(songId);
+      const result = await refreshSongTags(songId);
+      if (result.status === "failed") {
+        console.warn(`곡 ${songId}의 백그라운드 태그 갱신에 실패했습니다.`, result.reason);
+      }
     } catch {
       console.warn(`곡 ${songId}의 백그라운드 태그 갱신에 실패했습니다.`);
     }

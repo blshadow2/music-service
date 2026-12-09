@@ -183,7 +183,7 @@ Content-Type: application/json
 
 {"email":"a@test.com","password":"{{seedPassword}}"}
 
-### 39. 곡 태그 갱신 → 200
+### 39. 곡 태그 갱신 → 200 / 조회 실패 시 503 TAGS_UNAVAILABLE / 미설정 시 503 TAGS_DISABLED
 POST {{baseUrl}}/api/songs/20/tags/refresh
 
 ### 40. 없는 곡의 태그 갱신 → 404

@@ -7,6 +7,11 @@ const requestInterval = 1_100;
 const requestTimeout = 5_000;
 
 export type MusicBrainzTag = { name: string; count: number; genre: boolean };
+export type MusicBrainzTagResult =
+  | { status: "ok"; tags: MusicBrainzTag[] }
+  | { status: "not_found" }
+  | { status: "failed"; reason: string }
+  | { status: "disabled" };
 
 class MusicBrainzError extends Error {}
 
@@ -103,44 +108,84 @@ function mbid(value: unknown) {
   return value;
 }
 
-export async function fetchTags(artist: string, title: string): Promise<MusicBrainzTag[]> {
+function parentheticalParts(value: string) {
+  const parentheses = /\s*\(([^()]*)\)/g;
+  const parts = Array.from(value.matchAll(parentheses), ([, part]) => part.trim());
+  return {
+    outside: parts.length ? value.replace(parentheses, "").trim() : value,
+    inside: parts.filter(Boolean),
+  };
+}
+
+export function artistSearchCandidates(artist: string) {
+  const { outside, inside } = parentheticalParts(artist);
+  const aliases = inside.flatMap((part) => part.split(/[\/,]/).map((alias) => alias.trim()));
+  return { original: artist, outside, aliases: [...new Set(aliases.filter(Boolean))] };
+}
+
+function searchQueries(title: string, artist: string) {
+  const { outside: titleOutside, inside } = parentheticalParts(title);
+  const titleInside = inside.find((part) => !/^(?:(?:feat|ft|inst|ver)(?:\.|\s|$)|live(?:\s|$))/i.test(part));
+  const { original, outside: artistOutside, aliases } = artistSearchCandidates(artist);
+  const queries = new Set<string>();
+  for (const [name, performer] of [
+    [title, original],
+    [titleOutside, artistOutside],
+    [titleInside, artistOutside],
+    [titleOutside, aliases[0]],
+  ]) {
+    if (name?.trim() && performer?.trim()) {
+      queries.add(`recording:"${escapeLucene(name)}" AND artist:"${escapeLucene(performer)}"`);
+    }
+  }
+  return [...queries].slice(0, 3);
+}
+
+async function searchRecording(query: string, contact: string) {
+  const { recordings } = object(await get("recording", { query, limit: "5" }, contact));
+  if (!Array.isArray(recordings)) throw new MusicBrainzError("검색 응답 형식이 올바르지 않습니다.");
+  const match = recordings.find((recording: unknown) => {
+    const { score } = object(recording);
+    if (typeof score !== "number" || !Number.isFinite(score)) {
+      throw new MusicBrainzError("검색 점수 형식이 올바르지 않습니다.");
+    }
+    return score >= 90;
+  });
+  return match ? mbid(object(match).id) : undefined;
+}
+
+export async function fetchTags(artist: string, title: string): Promise<MusicBrainzTagResult> {
   const contact = getMusicBrainzContact();
   if (!contact) {
     if (!warnedAboutContact) {
       console.warn("MUSICBRAINZ_CONTACT가 비어 있어 곡 태그를 조회하지 않습니다.");
       warnedAboutContact = true;
     }
-    return [];
+    return { status: "disabled" };
   }
 
   try {
-    const query = `recording:"${escapeLucene(title)}" AND artist:"${escapeLucene(artist)}"`;
-    const { recordings } = object(await get("recording", { query, limit: "5" }, contact));
-    if (!Array.isArray(recordings)) throw new MusicBrainzError("검색 응답 형식이 올바르지 않습니다.");
-    const match = recordings.find((recording: unknown) => {
-      const { score } = object(recording);
-      if (typeof score !== "number" || !Number.isFinite(score)) {
-        throw new MusicBrainzError("검색 점수 형식이 올바르지 않습니다.");
-      }
-      return score >= 90;
-    });
-    if (!match) throw new MusicBrainzError("검색 점수가 90 이상인 곡이 없습니다.");
+    let recordingId: string | undefined;
+    for (const query of searchQueries(title, artist)) {
+      recordingId = await searchRecording(query, contact);
+      if (recordingId) break;
+    }
+    if (!recordingId) return { status: "not_found" };
 
-    const recordingId = mbid(object(match).id);
     const recording = object(await get(`recording/${recordingId}`, { inc: "genres+tags+artist-credits" }, contact));
     const candidates = tagCandidates(recording);
-    if (candidates.length) return candidates;
+    if (candidates.length) return { status: "ok", tags: candidates };
 
     const credits = recording["artist-credit"];
-    if (!Array.isArray(credits) || credits.length === 0) throw new MusicBrainzError("곡에 태그와 가수 정보가 없습니다.");
+    if (!Array.isArray(credits)) throw new MusicBrainzError("가수 응답 형식이 올바르지 않습니다.");
+    if (credits.length === 0) return { status: "not_found" };
     const artistId = mbid(object(object(credits[0]).artist).id);
     const artistTags = tagCandidates(object(await get(`artist/${artistId}`, { inc: "genres+tags" }, contact)));
-    if (artistTags.length) return artistTags;
-    throw new MusicBrainzError("가수에 태그가 없습니다.");
+    return artistTags.length ? { status: "ok", tags: artistTags } : { status: "not_found" };
   } catch (error) {
     // 네트워크 및 JSON 오류에는 요청 정보나 외부 응답 본문이 섞일 수 있다.
     const reason = error instanceof MusicBrainzError ? error.message : "네트워크 또는 응답 읽기 오류";
-    console.warn("MusicBrainz 태그 조회 결과가 없거나 조회에 실패했습니다.", reason);
-    return [];
+    console.warn("MusicBrainz 태그 조회에 실패했습니다.", reason);
+    return { status: "failed", reason };
   }
 }
