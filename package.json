@@ -8,6 +8,7 @@
     "start": "tsx src/server.ts",
     "generate": "prisma generate",
     "postinstall": "prisma generate",
+    "tags:fill": "tsx scripts/fill-tags.ts",
     "reset": "prisma generate && prisma migrate reset --force && prisma db seed"
   },
   "dependencies": {

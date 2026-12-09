@@ -164,3 +164,27 @@ POST {{baseUrl}}/api/auth/logout
 
 ### 33. 로그아웃 상태에서 플레이리스트 추천 조회 → 401
 GET {{baseUrl}}/api/recommendations/playlists
+
+### 34. 태그를 검색·정렬 조건과 함께 사용 → 200
+GET {{baseUrl}}/api/songs?tag=rock&q=LUCY&artist=LUCY&sort=rating
+
+### 35. 빈 태그 필터 → 400
+GET {{baseUrl}}/api/songs?tag=
+
+### 36. 곡 수가 많은 태그 조회 → 200
+GET {{baseUrl}}/api/tags
+
+### 37. 로그아웃 상태에서 곡 태그 갱신 → 401
+POST {{baseUrl}}/api/songs/20/tags/refresh
+
+### 38. A로 로그인 → 200
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"a@test.com","password":"{{seedPassword}}"}
+
+### 39. 곡 태그 갱신 → 200
+POST {{baseUrl}}/api/songs/20/tags/refresh
+
+### 40. 없는 곡의 태그 갱신 → 404
+POST {{baseUrl}}/api/songs/2147483647/tags/refresh

@@ -25,10 +25,31 @@ model Song {
   artist        String
   createdById   Int?
   createdAt     DateTime       @default(now())
+  tagsFetchedAt DateTime?
   // 등록 계정이 삭제되면 등록자만 비우고 곡은 보존한다.
   createdBy     User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   playlistItems PlaylistItem[]
   reviews       Review[]
+  songTags      SongTag[]
+}
+
+model Tag {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  songTags SongTag[]
+}
+
+model SongTag {
+  songId    Int
+  tagId     Int
+  weight    Int
+  source    String   @default("musicbrainz")
+  createdAt DateTime @default(now())
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  tag       Tag      @relation(fields: [tagId], references: [id])
+
+  @@id([songId, tagId])
+  @@index([tagId])
 }
 
 model Playlist {

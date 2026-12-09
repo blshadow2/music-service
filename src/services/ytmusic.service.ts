@@ -8,6 +8,7 @@ import { playlistSummaryRelations } from "../utils/ownership.js";
 import { songKey } from "../utils/songKey.js";
 import { isYouTubeVideoId } from "../utils/youtube.js";
 import { playlistDescriptionMaxLength, playlistTitleMaxLength } from "../validators/playlist.validator.js";
+import { queueTagRefresh } from "./tags.service.js";
 
 const runFile = promisify(execFile);
 const script = fileURLToPath(new URL("../../scripts/ytmusic_playlist.py", import.meta.url));
@@ -108,7 +109,7 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
       throw new AppError(404, "NOT_FOUND", "불러올 수 있는 곡이 없습니다.");
     }
 
-    const { playlist, importedCount } = await prisma.$transaction(async (tx) => {
+    const { playlist, importedCount, createdIds } = await prisma.$transaction(async (tx) => {
       const existingSongs = await tx.song.findMany({
         select: { id: true, videoId: true, title: true, artist: true },
         orderBy: { id: "asc" },
@@ -142,11 +143,14 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
 
       // 겹치는 곡이 있는 요청끼리 같은 순서로 삽입한다.
       newSongs.sort((a, b) => a.videoId < b.videoId ? -1 : 1);
+      const createdIds: number[] = [];
       for (let offset = 0; offset < newSongs.length; offset += batchSize) {
-        await tx.song.createMany({
+        const created = await tx.song.createManyAndReturn({
           data: newSongs.slice(offset, offset + batchSize),
           skipDuplicates: true,
+          select: { id: true },
         });
+        createdIds.push(...created.map(({ id }) => id));
       }
       if (newSongs.length > 0) {
         // 동시에 같은 영상을 등록한 요청이 있어도 먼저 저장된 곡의 ID를 사용한다.
@@ -175,8 +179,9 @@ export async function importYouTubePlaylist(playlistId: string, userId: number) 
         where: { id: playlistId },
         include: playlistSummaryRelations,
       });
-      return { playlist, importedCount: items.length };
+      return { playlist, importedCount: items.length, createdIds };
     });
+    queueTagRefresh(createdIds);
     return { playlist, importedCount, skippedCount: tracks.length - importedCount, truncated };
   } finally {
     activeImports -= 1;

@@ -1,4 +1,5 @@
 import { body, query } from "express-validator";
+import { isValidTagName, normalizeTagName } from "../services/tags.service.js";
 import { normalizeArtist } from "../utils/artist.js";
 import { extractVideoId } from "../utils/youtube.js";
 
@@ -12,6 +13,10 @@ function searchText(field: string, max: number) {
 export const songListRules = [
   searchText("q", 100),
   searchText("artist", 200),
+  query("tag").optional()
+    .isString().withMessage("태그는 문자열이어야 합니다.").bail()
+    .customSanitizer(normalizeTagName)
+    .custom(isValidTagName).withMessage("태그는 1~30자의 유효한 문자열이어야 합니다."),
   query("sort").optional()
     .isString().withMessage("정렬 조건은 문자열이어야 합니다.").bail()
     .isIn(["title", "artist", "newest", "rating"]).withMessage("지원하지 않는 정렬 조건입니다."),
