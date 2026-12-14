@@ -21,7 +21,13 @@ const recordingId = "11111111-1111-1111-1111-111111111111";
 const artistId = "22222222-2222-2222-2222-222222222222";
 const song = { id: 42, title: 'A+"B"', artist: "A/B", videoId: "abcdefghijk", createdById: 1, createdAt: new Date() };
 const match = { recordings: [{ id: recordingId, score: 90 }] };
+const artistMatch = { artists: [{ id: artistId, score: 90 }] };
 const realFetch = globalThis.fetch;
+
+function musicBrainzRequest({ arguments: [url] }: { arguments: readonly unknown[] }) {
+  assert.ok(url instanceof URL);
+  return [url.pathname, url.searchParams.get("query")] as const;
+}
 
 function mockPrismaMethod<Key extends string, Args extends unknown[], Result>(
   t: TestContext, target: Record<Key, unknown>, key: Key, implementation: (...args: Args) => Result,
@@ -36,18 +42,21 @@ function mockPrismaMethod<Key extends string, Args extends unknown[], Result>(
 
 test("점수 미달, 응답 오류, 네트워크 오류, 연락처 누락을 구분한다", async (t) => {
   const warn = t.mock.method(console, "warn", (..._args: unknown[]) => {});
-  const reply = t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ recordings: [{ id: recordingId, score: 89 }] }),
-  );
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL) => Response.json(url.pathname === "/ws/2/artist"
+    ? { artists: [{ id: artistId, score: 89 }] }
+    : { recordings: [{ id: recordingId, score: 89 }] }));
   process.env.MUSICBRAINZ_CONTACT = contact;
   assert.deepEqual(await fetchTags(song.artist, song.title), { status: "not_found" });
-  assert.equal(reply.mock.callCount(), 1);
+  assert.deepEqual(reply.mock.calls.map(musicBrainzRequest), [
+    ["/ws/2/recording", String.raw`recording:"A\+\"B\"" AND artist:"A\/B"`],
+    ["/ws/2/artist", String.raw`alias:"A\/B" OR artist:"A\/B"`],
+  ]);
 
   reply.mock.mockImplementation(async () => Response.json({ recordings: null }));
   assert.deepEqual(await fetchTags(song.artist, song.title), {
     status: "failed", reason: "검색 응답 형식이 올바르지 않습니다.",
   });
-  assert.equal(reply.mock.callCount(), 2);
+  assert.equal(reply.mock.callCount(), 3);
 
   reply.mock.mockImplementation(async () => { throw new Error("https://example.invalid/private"); });
   assert.deepEqual(await fetchTags(song.artist, song.title), {
@@ -59,14 +68,15 @@ test("점수 미달, 응답 오류, 네트워크 오류, 연락처 누락을 구
 
   delete process.env.MUSICBRAINZ_CONTACT;
   assert.deepEqual(await fetchTags(song.artist, song.title), { status: "disabled" });
-  assert.equal(reply.mock.callCount(), 3);
+  assert.equal(reply.mock.callCount(), 4);
   assert.equal(warn.mock.callCount(), 3);
 });
 
-test("괄호 밖·안 표기를 우선순위대로 최대 세 번 검색한다", async (t) => {
+test("괄호 밖·안 표기와 첫 별칭을 우선순위대로 녹음 검색에 사용한다", async (t) => {
   process.env.MUSICBRAINZ_CONTACT = contact;
   const queries: string[] = [];
   const reply = t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.pathname === "/ws/2/artist") return Response.json({ artists: [] });
     queries.push(url.searchParams.get("query")!);
     return Response.json({ recordings: [{ id: recordingId, score: 89 }] });
   });
@@ -90,6 +100,7 @@ test("괄호 밖·안 표기를 우선순위대로 최대 세 번 검색한다",
     String.raw`recording:"Horizon \(지평선\)" AND artist:"윤하 \(Younha\/ユンナ\)"`,
     'recording:"Horizon" AND artist:"윤하"',
     'recording:"지평선" AND artist:"윤하"',
+    'recording:"Horizon" AND artist:"Younha"',
   ]);
 
   reply.mock.mockImplementation(async (url: URL) => {
@@ -100,6 +111,112 @@ test("괄호 밖·안 표기를 우선순위대로 최대 세 번 검색한다",
   assert.deepEqual(await fetchTags("BIBI", "Bam Yang Gang (밤양갱)"), {
     status: "ok", tags: [{ name: "pop", count: 2, genre: false }],
   });
+});
+
+test("여러 가수가 적힌 곡은 두 번째 녹음 검색에서 첫 가수를 사용한다", async (t) => {
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  for (const { artist, title, firstQuery, secondQuery } of [
+    {
+      artist: "PATEKO, Jayci Yucca, Kid Wine", title: "Think About You",
+      firstQuery: 'recording:"Think About You" AND artist:"PATEKO, Jayci Yucca, Kid Wine"',
+      secondQuery: 'recording:"Think About You" AND artist:"PATEKO"',
+    },
+    {
+      artist: "10CM, BIG Naughty", title: "Just 10 centimeters (딱 10CM만)",
+      firstQuery: String.raw`recording:"Just 10 centimeters \(딱 10CM만\)" AND artist:"10CM, BIG Naughty"`,
+      secondQuery: 'recording:"Just 10 centimeters" AND artist:"10CM"',
+    },
+  ]) {
+    await t.test(artist, async (t) => {
+      const reply = t.mock.method(globalThis, "fetch", async (url: URL) => {
+        if (url.pathname === `/ws/2/recording/${recordingId}`) return Response.json({ tags: [{ name: "pop", count: 2 }] });
+        return Response.json(url.searchParams.get("query") === secondQuery ? match : {
+          recordings: [{ id: recordingId, score: 89 }],
+        });
+      });
+      assert.deepEqual(await fetchTags(artist, title), { status: "ok", tags: [{ name: "pop", count: 2, genre: false }] });
+      assert.deepEqual(reply.mock.calls.map(musicBrainzRequest), [
+        ["/ws/2/recording", firstQuery],
+        ["/ws/2/recording", secondQuery],
+        [`/ws/2/recording/${recordingId}`, null],
+      ]);
+    });
+  }
+});
+
+test("가수 별칭을 찾아 첫 적격 MBID로 녹음을 검색하고 태그를 반환한다", async (t) => {
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.pathname === "/ws/2/artist") {
+      assert.equal(url.searchParams.get("limit"), "5");
+      return Response.json({ artists: [
+        { id: recordingId, score: 89 }, ...artistMatch.artists, { id: recordingId, score: 100 },
+      ] });
+    }
+    if (url.pathname === `/ws/2/recording/${recordingId}`) return Response.json({ genres: [{ name: "rock", count: 3 }] });
+    return Response.json(url.searchParams.get("query")?.includes(`arid:${artistId}`) ? match : { recordings: [] });
+  });
+
+  assert.deepEqual(await fetchTags("Ha Hyun Sang", "Highway"), {
+    status: "ok", tags: [{ name: "rock", count: 3, genre: true }],
+  });
+  assert.deepEqual(reply.mock.calls.map(musicBrainzRequest), [
+    ["/ws/2/recording", 'recording:"Highway" AND artist:"Ha Hyun Sang"'],
+    ["/ws/2/artist", 'alias:"Ha Hyun Sang" OR artist:"Ha Hyun Sang"'],
+    ["/ws/2/recording", `recording:"Highway" AND arid:${artistId}`],
+    [`/ws/2/recording/${recordingId}`, null],
+  ]);
+});
+
+test("곡당 후보 녹음 검색 4번, 전체 검색 6번, 조회 2번까지 사용한다", async (t) => {
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL) => {
+    const query = url.searchParams.get("query");
+    switch (url.pathname) {
+      case "/ws/2/artist": return Response.json(artistMatch);
+      case "/ws/2/recording": return Response.json(query?.includes(`arid:${artistId}`) ? match : { recordings: [] });
+      case `/ws/2/recording/${recordingId}`: return Response.json({ "artist-credit": [{ artist: { id: artistId } }] });
+      case `/ws/2/artist/${artistId}`: return Response.json({ tags: [] });
+      default: assert.fail(`예상하지 못한 경로 ${url.pathname}`);
+    }
+  });
+
+  assert.deepEqual(await fetchTags("윤하 (Younha/ユンナ) & Other", "Horizon (지평선)"), { status: "not_found" });
+  assert.deepEqual(reply.mock.calls.map(musicBrainzRequest), [
+    ["/ws/2/recording", String.raw`recording:"Horizon \(지평선\)" AND artist:"윤하 \(Younha\/ユンナ\) \& Other"`],
+    ["/ws/2/recording", 'recording:"Horizon" AND artist:"윤하"'],
+    ["/ws/2/recording", String.raw`recording:"Horizon" AND artist:"윤하 \& Other"`],
+    ["/ws/2/recording", String.raw`recording:"지평선" AND artist:"윤하 \& Other"`],
+    ["/ws/2/artist", 'alias:"윤하" OR artist:"윤하"'],
+    ["/ws/2/recording", `recording:"Horizon" AND arid:${artistId}`],
+    [`/ws/2/recording/${recordingId}`, null],
+    [`/ws/2/artist/${artistId}`, null],
+  ]);
+});
+
+test("가수 별칭 검색이나 MBID 녹음 검색이 실패하면 다음 요청을 보내지 않는다", async (t) => {
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  t.mock.method(console, "warn", () => {});
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL) => url.pathname === "/ws/2/artist"
+    ? new Response(null, { status: 500 }) : Response.json({ recordings: [] }));
+  assert.deepEqual(await fetchTags("Ha Hyun Sang", "Highway"), { status: "failed", reason: "HTTP 500" });
+  assert.deepEqual(reply.mock.calls.map(musicBrainzRequest), [
+    ["/ws/2/recording", 'recording:"Highway" AND artist:"Ha Hyun Sang"'],
+    ["/ws/2/artist", 'alias:"Ha Hyun Sang" OR artist:"Ha Hyun Sang"'],
+  ]);
+
+  reply.mock.resetCalls();
+  reply.mock.mockImplementation(async (url: URL) => {
+    if (url.pathname === "/ws/2/artist") return Response.json(artistMatch);
+    return url.searchParams.get("query")?.includes("arid:")
+      ? new Response(null, { status: 500 }) : Response.json({ recordings: [] });
+  });
+  assert.deepEqual(await fetchTags("Ha Hyun Sang", "Highway"), { status: "failed", reason: "HTTP 500" });
+  assert.deepEqual(reply.mock.calls.map(musicBrainzRequest), [
+    ["/ws/2/recording", 'recording:"Highway" AND artist:"Ha Hyun Sang"'],
+    ["/ws/2/artist", 'alias:"Ha Hyun Sang" OR artist:"Ha Hyun Sang"'],
+    ["/ws/2/recording", `recording:"Highway" AND arid:${artistId}`],
+  ]);
 });
 
 test("중간 검색에서 503이 두 번 나오면 남은 검색을 건너뛴다", async (t) => {
@@ -340,7 +457,8 @@ test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 
   assert.equal(remove.mock.callCount(), 0);
 
   process.env.MUSICBRAINZ_CONTACT = contact;
-  reply.mock.mockImplementation(async () => Response.json({ recordings: [] }));
+  reply.mock.mockImplementation(async (url: URL) => Response.json(url.pathname === "/ws/2/artist"
+    ? { artists: [] } : { recordings: [] }));
   const refreshed = await post(song.id, 2);
   assert.equal(refreshed.status, 200);
   assert.deepEqual((await refreshed.json()).song.tags, ["rock", "pop"]);

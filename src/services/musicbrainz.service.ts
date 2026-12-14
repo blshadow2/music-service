@@ -5,6 +5,11 @@ import packageJson from "../../package.json" with { type: "json" };
 const baseUrl = "https://musicbrainz.org/ws/2/";
 const requestInterval = 1_100;
 const requestTimeout = 5_000;
+const requestLimits = { search: 6, lookup: 2 };
+const maxRecordingSearches = requestLimits.search - 2; // 가수 검색과 MBID 녹음 검색에 한 번씩 남긴다.
+
+type SongRequestParams = { query: string; limit: string } | { inc: string };
+type SongRequest = (path: string, params: SongRequestParams) => Promise<unknown>;
 
 export type MusicBrainzTag = { name: string; count: number; genre: boolean };
 export type MusicBrainzTagResult =
@@ -123,13 +128,15 @@ export function artistSearchCandidates(artist: string) {
   return { original: artist, outside, aliases: [...new Set(aliases.filter(Boolean))] };
 }
 
-function searchQueries(title: string, artist: string) {
+function recordingSearchCandidates(title: string, artist: string) {
   const { outside: titleOutside, inside } = parentheticalParts(title);
   const titleInside = inside.find((part) => !/^(?:(?:feat|ft|inst|ver)(?:\.|\s|$)|live(?:\s|$))/i.test(part));
   const { original, outside: artistOutside, aliases } = artistSearchCandidates(artist);
+  const firstArtist = artistOutside.split(/[,&]|\s+x\s+|\s+(?:feat|ft)\./i, 1)[0].trim();
   const queries = new Set<string>();
   for (const [name, performer] of [
     [title, original],
+    [titleOutside, firstArtist !== artistOutside.trim() ? firstArtist : undefined],
     [titleOutside, artistOutside],
     [titleInside, artistOutside],
     [titleOutside, aliases[0]],
@@ -138,14 +145,15 @@ function searchQueries(title: string, artist: string) {
       queries.add(`recording:"${escapeLucene(name)}" AND artist:"${escapeLucene(performer)}"`);
     }
   }
-  return [...queries].slice(0, 3);
+  return { queries: [...queries].slice(0, maxRecordingSearches), titleOutside, firstArtist };
 }
 
-async function searchRecording(query: string, contact: string) {
-  const { recordings } = object(await get("recording", { query, limit: "5" }, contact));
-  if (!Array.isArray(recordings)) throw new MusicBrainzError("검색 응답 형식이 올바르지 않습니다.");
-  const match = recordings.find((recording: unknown) => {
-    const { score } = object(recording);
+async function search(entity: "recording" | "artist", query: string, getForSong: SongRequest) {
+  const response = object(await getForSong(entity, { query, limit: "5" }));
+  const results = response[entity === "recording" ? "recordings" : "artists"];
+  if (!Array.isArray(results)) throw new MusicBrainzError("검색 응답 형식이 올바르지 않습니다.");
+  const match = results.find((result: unknown) => {
+    const { score } = object(result);
     if (typeof score !== "number" || !Number.isFinite(score)) {
       throw new MusicBrainzError("검색 점수 형식이 올바르지 않습니다.");
     }
@@ -165,14 +173,32 @@ export async function fetchTags(artist: string, title: string): Promise<MusicBra
   }
 
   try {
+    // 재시도는 공용 대기열에서 처리하며, 곡당 상한은 검색·조회 작업을 센다.
+    const remainingRequests = { ...requestLimits };
+    const getForSong: SongRequest = (path, params) => {
+      const kind = "query" in params ? "search" : "lookup";
+      if (remainingRequests[kind] === 0) throw new MusicBrainzError("곡당 MusicBrainz 요청 상한을 넘었습니다.");
+      remainingRequests[kind]--;
+      return get(path, params, contact);
+    };
+
+    const { queries, titleOutside, firstArtist } = recordingSearchCandidates(title, artist);
     let recordingId: string | undefined;
-    for (const query of searchQueries(title, artist)) {
-      recordingId = await searchRecording(query, contact);
+    for (const query of queries) {
+      recordingId = await search("recording", query, getForSong);
       if (recordingId) break;
+    }
+    if (!recordingId && firstArtist && titleOutside.trim()) {
+      const name = escapeLucene(firstArtist);
+      const artistId = await search("artist", `alias:"${name}" OR artist:"${name}"`, getForSong);
+      if (artistId) {
+        const query = `recording:"${escapeLucene(titleOutside)}" AND arid:${artistId}`;
+        recordingId = await search("recording", query, getForSong);
+      }
     }
     if (!recordingId) return { status: "not_found" };
 
-    const recording = object(await get(`recording/${recordingId}`, { inc: "genres+tags+artist-credits" }, contact));
+    const recording = object(await getForSong(`recording/${recordingId}`, { inc: "genres+tags+artist-credits" }));
     const candidates = tagCandidates(recording);
     if (candidates.length) return { status: "ok", tags: candidates };
 
@@ -180,7 +206,7 @@ export async function fetchTags(artist: string, title: string): Promise<MusicBra
     if (!Array.isArray(credits)) throw new MusicBrainzError("가수 응답 형식이 올바르지 않습니다.");
     if (credits.length === 0) return { status: "not_found" };
     const artistId = mbid(object(object(credits[0]).artist).id);
-    const artistTags = tagCandidates(object(await get(`artist/${artistId}`, { inc: "genres+tags" }, contact)));
+    const artistTags = tagCandidates(object(await getForSong(`artist/${artistId}`, { inc: "genres+tags" })));
     return artistTags.length ? { status: "ok", tags: artistTags } : { status: "not_found" };
   } catch (error) {
     // 네트워크 및 JSON 오류에는 요청 정보나 외부 응답 본문이 섞일 수 있다.
