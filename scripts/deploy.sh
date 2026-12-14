@@ -19,7 +19,7 @@ BRANCH="${BRANCH:-main}"
 APP_DIR="${APP_DIR:-$HOME/music-service}"   # 저장소 밖에서 실행할 때만 사용
 APP_PORT=3000                                # compose.yaml의 ports와 같아야 함
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-180}"          # 컨테이너가 healthy가 될 때까지 기다릴 초
-SEED_SONG_COUNT=305                          # 시드 직후 곡 수 (README 기준)
+SEED_SONG_COUNT=314                          # 시드 직후 곡 수 (README 기준)
 
 # DMZ에서 닿으면 안 되는 내부 주소 (NPM, AI VM, TrueNAS, Proxmox, 공유기)
 PRIVATE_HOSTS=(192.168.1.100 192.168.1.101 192.168.1.105 192.168.0.15 192.168.0.1)
@@ -151,8 +151,8 @@ create_env() {
       (데이터를 버려도 되면: sudo docker volume rm <프로젝트>_music-db-data)"
   fi
 
-  local lastfm
-  lastfm=$(ask "  LASTFM_API_KEY (선택, 없으면 Enter): ")
+  local musicbrainz_contact
+  musicbrainz_contact=$(ask "  MUSICBRAINZ_CONTACT (선택, 이메일 또는 URL, 비우면 태그 기능만 꺼짐): ")
 
   # POSTGRES_* 는 연결 URL에 그대로 들어가므로 영문·숫자만 쓴다 (hex)
   (
@@ -165,7 +165,7 @@ create_env() {
       echo "POSTGRES_DB=music"
       echo "SESSION_SECRET=$(openssl rand -hex 32)"
       echo "PORT=$APP_PORT"
-      printf 'LASTFM_API_KEY=%s\n' "$lastfm"
+      printf 'MUSICBRAINZ_CONTACT=%s\n' "$musicbrainz_contact"
     } >"$ENV_FILE"
   )
   chmod 600 "$ENV_FILE"
@@ -227,7 +227,11 @@ backup_db() {
 
 migrate_db() {
   step "마이그레이션 적용"
-  dc --profile tools run --rm migrate
+  dc --profile tools run --rm migrate || {
+    local status=$?
+    warn "이미지의 Prisma 엔진 문제일 수 있습니다. 확인 명령: docker run --rm --entrypoint sh music-playlist:local -c 'ls node_modules/@prisma/engines'"
+    return "$status"
+  }
   ok "prisma migrate deploy 완료"
 }
 

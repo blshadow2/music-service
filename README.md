@@ -14,7 +14,7 @@ npm run dev
 ## 배포(docker compose)
 
 1. 음악 VM에서 GitHub의 `blshadow2/music-service` 저장소 `main` 최신 코드를 받는다.
-2. 저장소 루트의 `.env`에 `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `SESSION_SECRET`과 필요한 선택 키(예를 들어 `LASTFM_API_KEY`)를 설정한다. Compose는 `POSTGRES_*` 값을 연결 URL에 그대로 쓰므로 영문, 숫자, `-`, `_`, `.`, `~`로 구성하고 `POSTGRES_PASSWORD`는 충분히 길게 생성한다. `DATABASE_URL`과 `DIRECT_URL`은 Compose에서 정하므로 비워 두어도 된다.
+2. 저장소 루트의 `.env`에 `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `SESSION_SECRET`과 필요한 선택 키(예를 들어 `MUSICBRAINZ_CONTACT`)를 설정한다. Compose는 `POSTGRES_*` 값을 연결 URL에 그대로 쓰므로 영문, 숫자, `-`, `_`, `.`, `~`로 구성하고 `POSTGRES_PASSWORD`는 충분히 길게 생성한다. `DATABASE_URL`과 `DIRECT_URL`은 Compose에서 정하므로 비워 두어도 된다.
 3. 빈 배포 DB를 처음 시작할 때 다음 명령을 순서대로 실행한다.
 
    ```bash
@@ -23,7 +23,7 @@ npm run dev
    sudo docker compose --profile tools run --rm seed
    ```
 
-4. 사이트에서 곡 305개를 확인한다. 이후 배포에서는 앱을 다시 빌드하고 마이그레이션을 적용한다. 시드는 빈 DB를 처음 채울 때 사용한다.
+4. 사이트에서 곡 314개를 확인한다. 이후 배포에서는 앱을 다시 빌드하고 마이그레이션을 적용한다. 시드는 빈 DB를 처음 채울 때 사용한다.
 
 PostgreSQL 데이터는 `music-db-data` 볼륨에 저장된다. DB는 Compose 내부의 `db`로 연결하며 호스트에 포트를 공개하지 않는다. 앱 로그는 `sudo docker compose logs -f app`으로 본다.
 

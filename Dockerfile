@@ -3,6 +3,10 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates openssl python3-venv \
+ && rm -rf /var/lib/apt/lists/*
+
 # 의존성 설치. postinstall의 prisma generate가 사용할 DIRECT_URL에
 # 빌드할 때만 쓰는 임시 값을 넣는다 (실제 DB에는 접속하지 않음).
 COPY package.json package-lock.json prisma.config.ts tsconfig.json ./
@@ -11,10 +15,7 @@ RUN DIRECT_URL="postgresql://build:build@localhost:5432/build" npm ci \
  && npm cache clean --force
 
 COPY requirements.txt ./
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates python3-venv \
- && rm -rf /var/lib/apt/lists/* \
- && python3 -m venv /opt/ytmusic-venv \
+RUN python3 -m venv /opt/ytmusic-venv \
  && /opt/ytmusic-venv/bin/python -m pip install --no-cache-dir -r requirements.txt
 
 COPY src ./src
@@ -24,6 +25,9 @@ COPY scripts ./scripts
 ENV NODE_ENV=production \
     PORT=3000 \
     PYTHON_BIN=/opt/ytmusic-venv/bin/python
+
+RUN test -x node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x \
+ || { echo 'Prisma schema engine for Debian OpenSSL 3 is missing or not executable' >&2; exit 1; }
 
 USER node
 EXPOSE 3000
