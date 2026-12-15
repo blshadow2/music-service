@@ -15,12 +15,7 @@ export async function fillTags(
   const { prisma } = await import("../src/config/prisma.js");
   try {
     const songs = await prisma.song.findMany({
-      where: retryUntagged ? {
-        OR: [
-          { tagsFetchedAt: null },
-          { tagsFetchedAt: { not: null }, songTags: { none: { source: "musicbrainz" } } },
-        ],
-      } : { tagsFetchedAt: null },
+      where: retryUntagged ? { songTags: { none: {} } } : { tagsFetchedAt: null },
       orderBy: { id: "asc" },
       select: { id: true },
       take: limit,
@@ -28,6 +23,8 @@ export async function fillTags(
     console.log(`${songs.length}곡의 태그를 조회합니다.`);
 
     let tagged = 0;
+    let youtube = 0;
+    let temporary = 0;
     let notFound = 0;
     let failed = 0;
     let consecutiveFailures = 0;
@@ -52,17 +49,22 @@ export async function fillTags(
       }
 
       consecutiveFailures = 0;
-      if (result.tagCount > 0) {
+      if (result.status === "fallback") {
+        temporary++;
+        console.log(`${prefix} 임시 태그 ${result.tagCount}개(youtube, MusicBrainz 실패: ${result.reason})`);
+      } else if (result.tagCount > 0) {
+        const source = result.source ?? "musicbrainz";
         tagged++;
-        console.log(`${prefix} 태그 ${result.tagCount}개`);
+        if (source === "youtube") youtube++;
+        console.log(`${prefix} 태그 ${result.tagCount}개(${source})`);
       } else {
         notFound++;
         console.log(`${prefix} 못 찾음`);
       }
     }
 
-    const remaining = songs.length - tagged - notFound - failed;
-    console.log(`태그 붙음 ${tagged} / 못 찾음 ${notFound} / 실패 ${failed} / 남은 곡 ${remaining}`);
+    const remaining = songs.length - tagged - temporary - notFound - failed;
+    console.log(`태그 붙음 ${tagged} (youtube ${youtube}) / 임시 ${temporary} / 못 찾음 ${notFound} / 실패 ${failed} / 남은 곡 ${remaining}`);
     return failed > 0 ? 1 : 0;
   } finally {
     await prisma.$disconnect();

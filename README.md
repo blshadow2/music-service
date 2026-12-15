@@ -30,19 +30,25 @@ PostgreSQL 데이터는 `music-db-data` 볼륨에 저장된다. DB는 Compose �
 ### 곡 태그 일괄 조회
 
 배포 서버에서 `MUSICBRAINZ_CONTACT`를 설정한 뒤 실행한다.
+곡 태그는 MusicBrainz를 먼저 조회하고, 태그를 찾지 못하면 YouTube 영상 주제 분류로 장르를 채운다.
+YouTube 주제 분류를 사용하려면 Google Cloud 콘솔에서 YouTube Data API v3를 사용 설정하고 사용자 인증 정보에서 API 키를 만든다.
+키의 API 제한에서 YouTube Data API v3만 허용한 뒤 `YOUTUBE_API_KEY`에 설정한다. YouTube 조회에는 곡당 1 unit이 든다.
 
 ```sh
 sudo docker compose run --rm --no-deps app node_modules/.bin/tsx scripts/fill-tags.ts [--limit N] [--retry-untagged]
 ```
 
 대괄호는 선택 옵션을 뜻한다. `--limit N`으로 이번 실행의 대상 곡 수를 제한한다.
-기본 대상은 조회 시각이 없는 곡이다. `--retry-untagged`를 추가하면 조회 시각이 있어도 MusicBrainz 태그가 없는 곡을 다시 조회한다.
+기본 대상은 조회 시각이 없는 곡이다. `--retry-untagged`는 조회 시각에 관계없이 태그가 하나도 없는 곡을 조회한다.
 MusicBrainz 요청 간격은 프로세스마다 관리하므로 곡 불러오기와 동시에 실행하지 않는다.
 녹음은 원문, 여러 가수 중 첫 가수, 괄호 밖·안 표기 순서로 검색한다. 모두 점수 미달이면 가수 별칭을 찾고 가수 ID로 녹음을 검색한다.
 검색 후보에 따라 곡당 검색은 최대 6번, 조회는 최대 2번까지 늘어날 수 있다. 503·429 응답을 받으면 해당 요청을 한 번 재시도한다.
 
+MusicBrainz 조회가 실패하면 기존 MusicBrainz 태그가 없는 곡에 YouTube 임시 태그를 붙일 수 있다.
+이 곡은 나중에 기본 실행으로 다시 조회할 수 있다. MusicBrainz에서 태그를 찾으면 임시 태그가 MusicBrainz 태그로 바뀐다.
 실패가 이어지면 다음 곡을 조회하기 전에 5초부터 두 배씩 기다린다. 5곡 연속 실패하면 중단한다.
-요약의 `태그 붙음`은 MusicBrainz 태그를 저장한 곡 수, `못 찾음`은 조회는 끝났지만 저장할 태그가 없었던 곡 수다.
+요약의 `태그 붙음`은 태그를 확정한 곡 수이며 괄호 안에 YouTube로 채운 곡 수를 표시한다.
+`임시`는 YouTube로 임시 태그를 붙인 곡 수이며 연속 실패 집계를 초기화한다. `못 찾음`은 조회를 끝냈지만 저장할 태그가 없었던 곡 수다.
 `실패`는 조회를 마치지 못한 곡 수, `남은 곡`은 이번 실행에서 선택했지만 중단 전에 시도하지 못한 곡 수다.
 실패 없이 완료하면 종료 코드 0이고, 조회 실패가 한 건이라도 있거나 실행 설정에 문제가 있으면 1이다.
 

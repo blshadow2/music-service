@@ -68,7 +68,7 @@ export const getSong: RequestHandler = async (req, res) => {
   res.json({ song: await withRatingAndTags(song) });
 };
 
-export const refreshTags: RequestHandler = async (req, res) => {
+export const refreshTags: RequestHandler = async (req, res, next) => {
   const result = await refreshSongTags(Number(req.params.id));
   if (result.status === "failed") {
     res.status(503).json({ error: { code: "TAGS_UNAVAILABLE", message: "태그 서비스에 일시적으로 연결할 수 없습니다." } });
@@ -76,6 +76,10 @@ export const refreshTags: RequestHandler = async (req, res) => {
   }
   if (result.status === "disabled") {
     res.status(503).json({ error: { code: "TAGS_DISABLED", message: "태그 서비스가 비활성화되어 있습니다." } });
+    return;
+  }
+  if (result.status === "fallback") {
+    await getSong(req, res, next);
     return;
   }
   res.json({ song: await withRatingAndTags(result.song) });

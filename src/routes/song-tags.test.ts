@@ -9,14 +9,17 @@ import type { Prisma } from "../generated/prisma/client.js";
 
 process.env.DOTENV_CONFIG_PATH = fileURLToPath(new URL("../../.env.example", import.meta.url));
 process.env.DATABASE_URL = "postgresql://127.0.0.1:1/unused";
+delete process.env.YOUTUBE_API_KEY;
 const { prisma } = await import("../config/prisma.js");
 const { apiRouter } = await import("./index.js");
 const { errorHandler } = await import("../middlewares/errorHandler.js");
 const { artistSearchCandidates, fetchTags } = await import("../services/musicbrainz.service.js");
 const { refreshSongTags } = await import("../services/tags.service.js");
+const { fetchTopicTags } = await import("../services/youtube-topics.service.js");
 const { fillTags } = await import("../../scripts/fill-tags.js");
 
 const contact = "test@example.invalid";
+const youtubeKey = "mock-youtube-key";
 const recordingId = "11111111-1111-1111-1111-111111111111";
 const artistId = "22222222-2222-2222-2222-222222222222";
 const song = { id: 42, title: 'A+"B"', artist: "A/B", videoId: "abcdefghijk", createdById: 1, createdAt: new Date() };
@@ -39,6 +42,72 @@ function mockPrismaMethod<Key extends string, Args extends unknown[], Result>(
   t.after(() => { target[key] = original; });
   return stub;
 }
+
+function enableYouTube(t: TestContext) {
+  process.env.YOUTUBE_API_KEY = youtubeKey;
+  t.after(() => { delete process.env.YOUTUBE_API_KEY; });
+}
+
+function youtubeTopics(...names: string[]) {
+  return Response.json({ items: [{ topicDetails: { topicCategories: names.map((name) => `https://en.wikipedia.org/wiki/${name}`) } }] });
+}
+
+test("YouTube 키가 없으면 한 번만 경고하고 요청을 보내지 않는다", async (t) => {
+  const warn = t.mock.method(console, "warn", (..._args: unknown[]) => {});
+  const reply = t.mock.method(globalThis, "fetch", async () => assert.fail("YouTube 요청이 없어야 한다"));
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "disabled" });
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "disabled" });
+  assert.equal(reply.mock.callCount(), 0);
+  assert.equal(warn.mock.callCount(), 1);
+});
+
+test("YouTube 영상 주제를 장르로 매핑하고 중복을 빼서 최대 세 개를 반환한다", async (t) => {
+  enableYouTube(t);
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL, options: RequestInit) => {
+    assert.equal(url.origin + url.pathname, "https://www.googleapis.com/youtube/v3/videos");
+    assert.deepEqual(Object.fromEntries(url.searchParams), { part: "topicDetails", id: song.videoId, key: youtubeKey });
+    assert.equal(options.redirect, "error");
+    assert.ok(options.signal instanceof AbortSignal);
+    return youtubeTopics("Pop_music", "Rhythm_and_blues", "Music");
+  });
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "ok", tags: ["pop", "r&b"] });
+  reply.mock.mockImplementation(async () => youtubeTopics("Pop_music", "Pop_music", "Rock_music", "Jazz", "Soul_music"));
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "ok", tags: ["pop", "rock", "jazz"] });
+  reply.mock.mockImplementation(async () => youtubeTopics("Music", "Music_of_Asia"));
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "not_found" });
+  reply.mock.mockImplementation(async () => Response.json({ items: [] }));
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "not_found" });
+});
+
+test("YouTube 오류에서 API 코드만 반환하고 키와 요청 URL을 노출하지 않는다", async (t) => {
+  enableYouTube(t);
+  const warn = t.mock.method(console, "warn", (..._args: unknown[]) => {});
+  const error = t.mock.method(console, "error", (..._args: unknown[]) => {});
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL) => Response.json({
+    error: { errors: [{ reason: "quotaExceeded", message: url.toString() }] },
+  }, { status: 403 }));
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "failed", reason: "quotaExceeded" });
+  reply.mock.mockImplementation(async (url: URL) => Response.json({
+    error: { errors: [{ reason: url.toString() }] },
+  }, { status: 403 }));
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "failed", reason: "HTTP 403" });
+  reply.mock.mockImplementation(async (url: URL) => { throw new Error(url.toString()); });
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "failed", reason: "네트워크 또는 응답 형식 오류" });
+  reply.mock.mockImplementation(async () => Response.json({ items: [{ topicDetails: { topicCategories: [42] } }] }));
+  assert.equal((await fetchTopicTags(song.videoId)).status, "failed");
+  assert.ok(!JSON.stringify([...warn.mock.calls, ...error.mock.calls].map(({ arguments: args }) => args)).includes(youtubeKey));
+});
+
+test("YouTube 조회는 5초 제한 신호가 중단되면 실패를 반환한다", async (t) => {
+  enableYouTube(t);
+  const timeout = t.mock.method(AbortSignal, "timeout", (_milliseconds: number) => AbortSignal.abort());
+  t.mock.method(globalThis, "fetch", async (_url: URL, options: RequestInit) => {
+    options.signal?.throwIfAborted();
+    assert.fail("중단 신호가 전달돼야 한다");
+  });
+  assert.deepEqual(await fetchTopicTags(song.videoId), { status: "failed", reason: "요청 시간 초과" });
+  assert.deepEqual(timeout.mock.calls[0].arguments, [5_000]);
+});
 
 test("점수 미달, 응답 오류, 네트워크 오류, 연락처 누락을 구분한다", async (t) => {
   const warn = t.mock.method(console, "warn", (..._args: unknown[]) => {});
@@ -297,9 +366,16 @@ test("장르 우선으로 고른 정규화 태그 다섯 개를 source별로 교
   );
 
   const names: string[] = [];
+  const operations: string[] = [];
   const update = t.mock.fn(async (_args: Prisma.SongUpdateArgs) => song);
-  const remove = t.mock.fn(async (_args: Prisma.SongTagDeleteManyArgs) => ({ count: 1 }));
-  const create = t.mock.fn(async (_args: Prisma.SongTagCreateManyArgs) => ({ count: 5 }));
+  const remove = t.mock.fn(async ({ where }: Prisma.SongTagDeleteManyArgs) => {
+    operations.push(`delete ${where?.source}`);
+    return { count: 1 };
+  });
+  const create = t.mock.fn(async (_args: Prisma.SongTagCreateManyArgs) => {
+    operations.push("create");
+    return { count: 5 };
+  });
   mockPrismaMethod(t, prisma, "$transaction", (run: (tx: unknown) => Promise<unknown>) => run({
     song: { update },
     songTag: { deleteMany: remove, createMany: create },
@@ -308,6 +384,8 @@ test("장르 우선으로 고른 정규화 태그 다섯 개를 source별로 교
 
   assert.deepEqual(await refreshSongTags(song.id), { status: "ok", song, tagCount: 5 });
   assert.deepEqual(remove.mock.calls[0].arguments[0], { where: { songId: song.id, source: "musicbrainz" } });
+  assert.deepEqual(remove.mock.calls[1].arguments[0], { where: { songId: song.id, source: "youtube" } });
+  assert.deepEqual(operations, ["delete musicbrainz", "delete youtube", "create"]);
   assert.ok(update.mock.calls[0].arguments[0].data.tagsFetchedAt instanceof Date);
   const rows = create.mock.calls[0].arguments[0];
   assert.equal(rows.skipDuplicates, true);
@@ -323,6 +401,7 @@ test("장르 우선으로 고른 정규화 태그 다섯 개를 source별로 교
 
 test("조회 실패와 비활성은 DB 쓰기를 생략하고, 태그 없음은 조회 시각을 기록한다", async (t) => {
   mockPrismaMethod(t, prisma.song, "findUnique", async () => song);
+  mockPrismaMethod(t, prisma.songTag, "findFirst", async () => null);
   const update = t.mock.fn(async (_args: Prisma.SongUpdateArgs) => song);
   const remove = t.mock.fn(async (_args: Prisma.SongTagDeleteManyArgs) => ({ count: 0 }));
   const transaction = mockPrismaMethod(t, prisma, "$transaction", (run: (tx: unknown) => Promise<unknown>) => run({
@@ -350,6 +429,117 @@ test("조회 실패와 비활성은 DB 쓰기를 생략하고, 태그 없음은 
   assert.deepEqual(await refreshSongTags(song.id), { status: "not_found", song, tagCount: 0 });
   assert.ok(update.mock.calls[0].arguments[0].data.tagsFetchedAt instanceof Date);
   assert.deepEqual(remove.mock.calls[0].arguments[0], { where: { songId: song.id, source: "musicbrainz" } });
+  assert.deepEqual(remove.mock.calls[1].arguments[0], { where: { songId: song.id, source: "youtube" } });
+});
+
+test("MusicBrainz에 태그가 없으면 YouTube 태그를 확정하고 YouTube 실패 시 DB를 유지한다", async (t) => {
+  enableYouTube(t);
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  mockPrismaMethod(t, prisma.song, "findUnique", async () => song);
+  const update = t.mock.fn(async (_args: Prisma.SongUpdateArgs) => song);
+  const remove = t.mock.fn(async (_args: Prisma.SongTagDeleteManyArgs) => ({ count: 1 }));
+  const create = t.mock.fn(async (_args: Prisma.SongTagCreateManyArgs) => ({ count: 1 }));
+  const upsert = t.mock.fn(async (_args: Prisma.TagUpsertArgs) => ({ id: 1 }));
+  const transaction = mockPrismaMethod(t, prisma, "$transaction", (run: (tx: unknown) => Promise<unknown>) => run({
+    song: { update },
+    songTag: { deleteMany: remove, createMany: create },
+    tag: { upsert },
+  }));
+
+  let youtubeReply = () => Response.json({}, { status: 500 });
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.hostname === "www.googleapis.com") {
+      assert.equal(url.searchParams.get("id"), song.videoId);
+      return youtubeReply();
+    }
+    return url.pathname === "/ws/2/artist" ? Response.json({ artists: [] }) : Response.json({ recordings: [] });
+  });
+  assert.deepEqual(await refreshSongTags(song.id), { status: "failed", reason: "YouTube: HTTP 500" });
+  assert.equal(transaction.mock.callCount(), 0);
+  assert.equal(remove.mock.callCount(), 0);
+  assert.equal(update.mock.callCount(), 0);
+
+  youtubeReply = () => youtubeTopics("Pop_music");
+  assert.deepEqual(await refreshSongTags(song.id), { status: "ok", source: "youtube", song, tagCount: 1 });
+  assert.ok(update.mock.calls[0].arguments[0].data.tagsFetchedAt instanceof Date);
+  assert.deepEqual(remove.mock.calls.map(({ arguments: [args] }) => args.where), [
+    { songId: song.id, source: "youtube" }, { songId: song.id, source: "musicbrainz" },
+  ]);
+  assert.equal(upsert.mock.calls[0].arguments[0].where.name, "pop");
+  assert.deepEqual(create.mock.calls[0].arguments[0].data, [{ songId: song.id, tagId: 1, weight: 1, source: "youtube" }]);
+
+  youtubeReply = () => youtubeTopics("Music");
+  assert.deepEqual(await refreshSongTags(song.id), { status: "not_found", song, tagCount: 0 });
+  assert.ok(update.mock.calls[1].arguments[0].data.tagsFetchedAt instanceof Date);
+  assert.deepEqual(remove.mock.calls.slice(2).map(({ arguments: [args] }) => args.where), [
+    { songId: song.id, source: "musicbrainz" }, { songId: song.id, source: "youtube" },
+  ]);
+});
+
+test("MusicBrainz 실패 시 기존 태그를 보호하고 임시 태그를 이후 MusicBrainz 태그로 교체한다", async (t) => {
+  enableYouTube(t);
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  t.mock.method(console, "warn", () => {});
+  mockPrismaMethod(t, prisma.song, "findUnique", async () => song);
+  const existing = mockPrismaMethod(t, prisma.songTag, "findFirst", async (
+    _args: Prisma.SongTagFindFirstArgs,
+  ): Promise<{ tagId: number } | null> => ({ tagId: 1 }));
+  const update = t.mock.fn(async (_args: Prisma.SongUpdateArgs) => song);
+  const clearTimestamp = t.mock.fn(async (_args: Prisma.SongUpdateManyArgs) => ({ count: 1 }));
+  const remove = t.mock.fn(async (_args: Prisma.SongTagDeleteManyArgs) => ({ count: 1 }));
+  const create = t.mock.fn(async (_args: Prisma.SongTagCreateManyArgs) => ({ count: 1 }));
+  const lock = t.mock.fn(async (_query: TemplateStringsArray, _id: number) => [{ id: song.id }]);
+  const recheck = t.mock.fn(async (_args: Prisma.SongTagFindFirstArgs): Promise<{ tagId: number } | null> => ({ tagId: 1 }));
+  const transaction = mockPrismaMethod(t, prisma, "$transaction", (run: (tx: unknown) => Promise<unknown>) => run({
+    $queryRaw: lock,
+    song: { update, updateMany: clearTimestamp },
+    songTag: { findFirst: recheck, deleteMany: remove, createMany: create },
+    tag: { upsert: async () => ({ id: 1 }) },
+  }));
+
+  let musicBrainzOk = false;
+  const youtube = t.mock.fn(() => youtubeTopics("Pop_music"));
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.hostname === "www.googleapis.com") return youtube();
+    if (!musicBrainzOk) return Response.json({}, { status: 500 });
+    return Response.json(url.pathname === "/ws/2/recording" ? match : { genres: [{ name: "pop", count: 4 }] });
+  });
+  const failed = { status: "failed", reason: "HTTP 500" };
+  assert.deepEqual(await refreshSongTags(song.id), failed);
+  assert.deepEqual(existing.mock.calls[0].arguments[0].where, { songId: song.id, source: "musicbrainz" });
+  assert.equal(youtube.mock.callCount(), 0);
+
+  existing.mock.mockImplementation(async () => null);
+  youtube.mock.mockImplementationOnce(() => Response.json({}, { status: 500 }));
+  youtube.mock.mockImplementationOnce(() => youtubeTopics("Music"), 1);
+  assert.deepEqual(await refreshSongTags(song.id), failed);
+  assert.deepEqual(await refreshSongTags(song.id), failed);
+  assert.equal(transaction.mock.callCount(), 0);
+
+  assert.deepEqual(await refreshSongTags(song.id), failed);
+  assert.equal(lock.mock.callCount(), 1);
+  assert.deepEqual(recheck.mock.calls[0].arguments[0].where, { songId: song.id, source: "musicbrainz" });
+  assert.equal(clearTimestamp.mock.callCount(), 0);
+  assert.equal(remove.mock.callCount(), 0);
+  assert.equal(update.mock.callCount(), 0);
+
+  recheck.mock.mockImplementation(async () => null);
+  assert.deepEqual(await refreshSongTags(song.id), { status: "fallback", source: "youtube", tagCount: 1, reason: "HTTP 500" });
+  assert.equal(update.mock.callCount(), 0);
+  assert.deepEqual(clearTimestamp.mock.calls[0].arguments[0], {
+    where: { id: song.id, tagsFetchedAt: { not: null } }, data: { tagsFetchedAt: null },
+  });
+  assert.deepEqual(remove.mock.calls[0].arguments[0].where, { songId: song.id, source: "youtube" });
+  assert.deepEqual(create.mock.calls[0].arguments[0].data, [{ songId: song.id, tagId: 1, weight: 1, source: "youtube" }]);
+
+  musicBrainzOk = true;
+  assert.deepEqual(await refreshSongTags(song.id), { status: "ok", song, tagCount: 1 });
+  assert.equal(youtube.mock.callCount(), 4);
+  assert.deepEqual(remove.mock.calls.slice(1).map(({ arguments: [args] }) => args.where), [
+    { songId: song.id, source: "musicbrainz" }, { songId: song.id, source: "youtube" },
+  ]);
+  assert.ok(update.mock.calls[0].arguments[0].data.tagsFetchedAt instanceof Date);
+  assert.deepEqual(create.mock.calls[1].arguments[0].data, [{ songId: song.id, tagId: 1, weight: 4, source: "musicbrainz" }]);
 });
 
 test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 조회가 실패해도 곡을 등록한다", { timeout: 15_000 }, async (t) => {
@@ -378,6 +568,7 @@ test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 
   mockPrismaMethod(t, prisma.song, "findUnique", async ({ where }: Prisma.SongFindUniqueArgs) =>
     where.id === song.id ? song : null,
   );
+  mockPrismaMethod(t, prisma.songTag, "findFirst", async () => null);
   mockPrismaMethod(t, prisma.song, "create", async () => song);
   mockPrismaMethod(t, prisma.review, "groupBy", async () => []);
   const findSongTags = mockPrismaMethod(t, prisma.songTag, "findMany", async (_args: Prisma.SongTagFindManyArgs) => [
@@ -426,8 +617,10 @@ test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 
     if (message.includes("백그라운드")) finishAttempt();
   });
   mockPrismaMethod(t, prisma, "$transaction", (run: (tx: unknown) => Promise<unknown>) => run({
-    song: { update },
-    songTag: { deleteMany: remove },
+    $queryRaw: async () => [{ id: song.id }],
+    song: { update, updateMany: async () => ({ count: 0 }) },
+    songTag: { findFirst: async () => null, deleteMany: remove, createMany: async () => ({ count: 1 }) },
+    tag: { upsert: async () => ({ id: 1 }) },
   }));
 
   const created = await request("/songs", {
@@ -463,7 +656,17 @@ test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 
   assert.equal(refreshed.status, 200);
   assert.deepEqual((await refreshed.json()).song.tags, ["rock", "pop"]);
   assert.equal(update.mock.callCount(), 1);
-  assert.equal(remove.mock.callCount(), 1);
+  assert.equal(remove.mock.callCount(), 2);
+
+  enableYouTube(t);
+  reply.mock.mockImplementation(async (url: URL) => url.hostname === "www.googleapis.com"
+    ? youtubeTopics("Pop_music") : Response.json({}, { status: 500 }));
+  findSongTags.mock.mockImplementation(async () => [{ songId: song.id, tag: { name: "pop" } }]);
+  const fallback = await post(song.id, 2);
+  assert.equal(fallback.status, 200);
+  assert.deepEqual((await fallback.json()).song.tags, ["pop"]);
+  assert.equal(update.mock.callCount(), 1);
+  assert.equal(remove.mock.callCount(), 3);
 });
 
 test("일괄 조회가 재시도 대상을 고르고, 대기를 초기화하고, 연속 실패에 중단한다", async (t) => {
@@ -473,32 +676,52 @@ test("일괄 조회가 재시도 대상을 고르고, 대기를 초기화하고,
   const log = t.mock.method(console, "log", (..._args: unknown[]) => {});
   const wait = t.mock.fn(async (_ms?: number) => {});
   const refresh = t.mock.fn<typeof refreshSongTags>(async (id) => {
-    if (id === 4) return { status: "ok", song, tagCount: 2 };
+    if (id === 4) return { status: "fallback", source: "youtube", tagCount: 2, reason: "HTTP 503" };
     if (id === 6) return { status: "not_found", song, tagCount: 0 };
+    if (id === 13) return { status: "ok", source: "youtube", song, tagCount: 1 };
+    if (id === 14) return { status: "ok", song, tagCount: 1 };
     return { status: "failed", reason: "HTTP 503" };
   });
 
   assert.equal(await fillTags({ retryUntagged: true, limit: 12 }, refresh, wait), 1);
   assert.deepEqual(find.mock.calls[0].arguments[0], {
-    where: {
-      OR: [
-        { tagsFetchedAt: null },
-        { tagsFetchedAt: { not: null }, songTags: { none: { source: "musicbrainz" } } },
-      ],
-    },
+    where: { songTags: { none: {} } },
     orderBy: { id: "asc" }, select: { id: true }, take: 12,
   });
   assert.deepEqual(wait.mock.calls.map(({ arguments: [ms] }) => ms), [
     5_000, 10_000, 20_000, 5_000, 5_000, 10_000, 20_000, 40_000,
   ]);
   assert.deepEqual(refresh.mock.calls.map(({ arguments: [id] }) => id), songs.slice(0, 11).map(({ id }) => id));
-  assert.deepEqual(log.mock.calls.at(-1)?.arguments, ["태그 붙음 1 / 못 찾음 1 / 실패 9 / 남은 곡 1"]);
-  assert.ok(log.mock.calls.some(({ arguments: [line] }) => line === "[4/12] 곡 4 태그 2개"));
+  assert.deepEqual(log.mock.calls.at(-1)?.arguments, ["태그 붙음 0 (youtube 0) / 임시 1 / 못 찾음 1 / 실패 9 / 남은 곡 1"]);
+  assert.ok(log.mock.calls.some(({ arguments: [line] }) => line === "[4/12] 곡 4 임시 태그 2개(youtube, MusicBrainz 실패: HTTP 503)"));
   assert.ok(log.mock.calls.some(({ arguments: [line] }) => line === "[6/12] 곡 6 못 찾음"));
   assert.ok(log.mock.calls.some(({ arguments: [line] }) => line === "[11/12] 곡 11 실패(HTTP 503)"));
 
-  find.mock.mockImplementation(async () => [{ id: 4 }, { id: 6 }]);
+  find.mock.mockImplementation(async () => [{ id: 4 }, { id: 6 }, { id: 13 }, { id: 14 }]);
+  wait.mock.resetCalls();
   assert.equal(await fillTags({ retryUntagged: false }, refresh, wait), 0);
   assert.deepEqual(find.mock.calls[1].arguments[0].where, { tagsFetchedAt: null });
+  assert.equal(wait.mock.callCount(), 0);
+  assert.ok(log.mock.calls.some(({ arguments: [line] }) => line === "[3/4] 곡 13 태그 1개(youtube)"));
+  assert.ok(log.mock.calls.some(({ arguments: [line] }) => line === "[4/4] 곡 14 태그 1개(musicbrainz)"));
+  assert.deepEqual(log.mock.calls.at(-1)?.arguments, ["태그 붙음 2 (youtube 1) / 임시 1 / 못 찾음 1 / 실패 0 / 남은 곡 0"]);
   assert.equal(disconnect.mock.callCount(), 2);
+});
+
+test("일괄 조회는 MusicBrainz 연락처가 없으면 실패를 집계하고 종료 코드 1을 반환한다", async (t) => {
+  mockPrismaMethod(t, prisma.song, "findMany", async () => [{ id: 1 }, { id: 2 }]);
+  mockPrismaMethod(t, prisma, "$disconnect", async () => {});
+  const log = t.mock.method(console, "log", (..._args: unknown[]) => {});
+  const error = t.mock.method(console, "error", (..._args: unknown[]) => {});
+  const wait = t.mock.fn(async () => {});
+  const refresh = t.mock.fn<typeof refreshSongTags>(async () => ({ status: "disabled" }));
+
+  assert.equal(await fillTags({ retryUntagged: false }, refresh, wait), 1);
+  assert.deepEqual(refresh.mock.calls.map(({ arguments: [id] }) => id), [1]);
+  assert.equal(wait.mock.callCount(), 0);
+  assert.match(String(error.mock.calls[0]?.arguments[0]), /MUSICBRAINZ_CONTACT/);
+  assert.deepEqual(log.mock.calls.slice(1).map(({ arguments: [line] }) => line), [
+    "[1/2] 곡 1 실패(연락처 없음)",
+    "태그 붙음 0 (youtube 0) / 임시 0 / 못 찾음 0 / 실패 1 / 남은 곡 1",
+  ]);
 });
