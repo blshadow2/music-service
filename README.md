@@ -42,7 +42,8 @@ sudo docker compose run --rm --no-deps app node_modules/.bin/tsx scripts/fill-ta
 기본 대상은 조회 시각이 없는 곡이다. `--retry-untagged`는 조회 시각에 관계없이 태그가 하나도 없는 곡을 조회한다.
 MusicBrainz 요청 간격은 프로세스마다 관리하므로 곡 불러오기와 동시에 실행하지 않는다.
 녹음은 원문, 여러 가수 중 첫 가수, 괄호 밖·안 표기 순서로 검색한다. 모두 점수 미달이면 가수 별칭을 찾고 가수 ID로 녹음을 검색한다.
-검색 후보에 따라 곡당 검색은 최대 6번, 조회는 최대 2번까지 늘어날 수 있다. 503·429 응답을 받으면 해당 요청을 한 번 재시도한다.
+검색 후보에 따라 곡당 검색은 최대 6번, 조회는 최대 2번까지 늘어날 수 있다.
+MusicBrainz가 503·429를 반환하면 `Retry-After`를 지키며 요청당 최대 4번, 곡당 합계 최대 8번 재시도한다.
 
 MusicBrainz 조회가 실패하면 기존 MusicBrainz 태그가 없는 곡에 YouTube 임시 태그를 붙일 수 있다.
 이 곡은 나중에 기본 실행으로 다시 조회할 수 있다. MusicBrainz에서 태그를 찾으면 임시 태그가 MusicBrainz 태그로 바뀐다.

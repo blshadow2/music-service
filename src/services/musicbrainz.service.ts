@@ -5,11 +5,16 @@ import packageJson from "../../package.json" with { type: "json" };
 const baseUrl = "https://musicbrainz.org/ws/2/";
 const requestInterval = 1_100;
 const requestTimeout = 5_000;
+const maxRetriesPerRequest = 4;
+const maxRetriesPerSong = 8;
+const minRetryDelay = 1_000;
+const maxRetryDelay = 10_000;
 const requestLimits = { search: 6, lookup: 2 };
 const maxRecordingSearches = requestLimits.search - 2; // 가수 검색과 MBID 녹음 검색에 한 번씩 남긴다.
 
 type SongRequestParams = { query: string; limit: string } | { inc: string };
 type SongRequest = (path: string, params: SongRequestParams) => Promise<unknown>;
+type RetryBudget = { remaining: number };
 
 export type MusicBrainzTag = { name: string; count: number; genre: boolean };
 export type MusicBrainzTagResult =
@@ -28,15 +33,16 @@ export function getMusicBrainzContact() {
   return process.env.MUSICBRAINZ_CONTACT?.trim();
 }
 
-function retryDelay(header: string | null) {
-  if (!header) return 2_000;
+function retryDelay(header: string | null, attempt: number) {
+  const fallback = minRetryDelay * 2 ** attempt;
+  if (!header) return fallback;
   const milliseconds = /^\d+$/.test(header)
     ? Number(header) * 1_000
     : Date.parse(header) - Date.now();
-  return Number.isNaN(milliseconds) ? 2_000 : Math.min(10_000, Math.max(0, milliseconds));
+  return Number.isNaN(milliseconds) ? fallback : Math.min(maxRetryDelay, Math.max(minRetryDelay, milliseconds));
 }
 
-async function request(url: URL, contact: string) {
+async function request(url: URL, contact: string, retryBudget: RetryBudget) {
   for (let attempt = 0; ; attempt++) {
     while (performance.now() < nextRequestAt) {
       await delay(Math.ceil(nextRequestAt - performance.now()));
@@ -58,10 +64,12 @@ async function request(url: URL, contact: string) {
       const response = await pending;
       if (response.ok) return await response.json() as unknown;
       void response.body?.cancel().catch(() => {});
-      if (attempt > 0 || (response.status !== 503 && response.status !== 429)) {
+      if ((response.status !== 503 && response.status !== 429)
+        || attempt >= maxRetriesPerRequest || retryBudget.remaining === 0) {
         throw new MusicBrainzError(`HTTP ${response.status}`);
       }
-      waitBeforeRetry = retryDelay(response.headers.get("Retry-After"));
+      retryBudget.remaining--;
+      waitBeforeRetry = retryDelay(response.headers.get("Retry-After"), attempt);
     } finally {
       clearTimeout(timeout);
     }
@@ -69,12 +77,12 @@ async function request(url: URL, contact: string) {
   }
 }
 
-function get(path: string, params: Record<string, string>, contact: string) {
+function get(path: string, params: Record<string, string>, contact: string, retryBudget: RetryBudget) {
   const url = new URL(path, baseUrl);
   url.search = new URLSearchParams({ ...params, fmt: "json" }).toString();
 
   // 재시도와 Retry-After 대기 중에도 같은 큐에서 다음 요청을 기다린다.
-  const result = requests.then(() => request(url, contact));
+  const result = requests.then(() => request(url, contact, retryBudget));
   requests = result.then(() => {}, () => {});
   return result;
 }
@@ -175,11 +183,12 @@ export async function fetchTags(artist: string, title: string): Promise<MusicBra
   try {
     // 재시도는 공용 대기열에서 처리하며, 곡당 상한은 검색·조회 작업을 센다.
     const remainingRequests = { ...requestLimits };
+    const retryBudget = { remaining: maxRetriesPerSong };
     const getForSong: SongRequest = (path, params) => {
       const kind = "query" in params ? "search" : "lookup";
       if (remainingRequests[kind] === 0) throw new MusicBrainzError("곡당 MusicBrainz 요청 상한을 넘었습니다.");
       remainingRequests[kind]--;
-      return get(path, params, contact);
+      return get(path, params, contact, retryBudget);
     };
 
     const { queries, titleOutside, firstArtist } = recordingSearchCandidates(title, artist);

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { syncBuiltinESMExports } from "node:module";
 import { performance } from "node:perf_hooks";
 import { test, type TestContext } from "node:test";
+import timers from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import packageJson from "../../package.json" with { type: "json" };
@@ -30,6 +32,27 @@ const realFetch = globalThis.fetch;
 function musicBrainzRequest({ arguments: [url] }: { arguments: readonly unknown[] }) {
   assert.ok(url instanceof URL);
   return [url.pathname, url.searchParams.get("query")] as const;
+}
+
+async function mockMusicBrainzClock(t: TestContext) {
+  // 모의 시각을 쓰는 요청 대기열을 다른 테스트와 분리한다.
+  const url = new URL("../services/musicbrainz.service.ts", import.meta.url);
+  url.searchParams.set("test", t.name);
+  const { fetchTags } = await import(url.href) as typeof import("../services/musicbrainz.service.js");
+
+  let now = 0;
+  const waits: number[] = [];
+  t.mock.method(performance, "now", () => now);
+  const delay = t.mock.method(timers, "setTimeout", async (milliseconds = 1) => {
+    waits.push(milliseconds);
+    now += milliseconds;
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    delay.mock.restore();
+    syncBuiltinESMExports();
+  });
+  return { fetchTags, waits };
 }
 
 function mockPrismaMethod<Key extends string, Args extends unknown[], Result>(
@@ -288,29 +311,34 @@ test("가수 별칭 검색이나 MBID 녹음 검색이 실패하면 다음 요�
   ]);
 });
 
-test("중간 검색에서 503이 두 번 나오면 남은 검색을 건너뛴다", async (t) => {
+test("503이 다섯 번 이어지면 헤더 없는 재시도 대기를 적용한 뒤 남은 검색을 건너뛴다", async (t) => {
   process.env.MUSICBRAINZ_CONTACT = contact;
-  t.mock.method(console, "warn", () => {});
+  const { fetchTags, waits } = await mockMusicBrainzClock(t);
+  const warn = t.mock.method(console, "warn", (..._args: unknown[]) => {});
   const queries: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: URL) => {
     queries.push(url.searchParams.get("query")!);
     return queries.length === 1 ? Response.json({ recordings: [] })
-      : new Response(null, { status: 503, headers: { "Retry-After": "0" } });
+      : new Response(null, { status: 503 });
   });
 
   assert.deepEqual(await fetchTags("BIBI", "Bam Yang Gang (밤양갱)"), { status: "failed", reason: "HTTP 503" });
   assert.deepEqual(queries, [
     String.raw`recording:"Bam Yang Gang \(밤양갱\)" AND artist:"BIBI"`,
-    'recording:"Bam Yang Gang" AND artist:"BIBI"',
-    'recording:"Bam Yang Gang" AND artist:"BIBI"',
+    ...Array<string>(5).fill('recording:"Bam Yang Gang" AND artist:"BIBI"'),
+  ]);
+  assert.deepEqual(waits, [1_100, 1_000, 100, 2_000, 4_000, 8_000]);
+  assert.deepEqual(warn.mock.calls.map(({ arguments: args }) => args), [
+    ["MusicBrainz 태그 조회에 실패했습니다.", "HTTP 503"],
   ]);
 });
 
-test("503 재시도와 가수 태그 대체에도 헤더와 공용 요청 간격을 적용한다", async (t) => {
+test("503 두 번 뒤 성공하며 Retry-After와 공용 요청 간격을 지킨다", async (t) => {
   process.env.MUSICBRAINZ_CONTACT = contact;
+  const { fetchTags, waits } = await mockMusicBrainzClock(t);
   const starts: number[] = [];
   const paths: string[] = [];
-  let searchCount = 0;
+  const queries: (string | null)[] = [];
   t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
     starts.push(performance.now());
     paths.push(url.pathname);
@@ -321,10 +349,12 @@ test("503 재시도와 가수 태그 대체에도 헤더와 공용 요청 간격
     assert.ok(init.signal instanceof AbortSignal);
     assert.equal(url.searchParams.get("fmt"), "json");
     if (url.pathname === "/ws/2/recording") {
-      assert.equal(url.searchParams.get("query"), String.raw`recording:"A\+\"B\"" AND artist:"A\/B"`);
+      queries.push(url.searchParams.get("query"));
       assert.equal(url.searchParams.get("limit"), "5");
-      searchCount++;
-      return searchCount === 1 ? new Response(null, { status: 503, headers: { "Retry-After": "0" } }) : Response.json(match);
+      if (queries.length <= 2) {
+        return new Response(null, { status: 503, headers: { "Retry-After": queries.length === 1 ? "1" : "30" } });
+      }
+      return Response.json(match);
     }
     if (url.pathname === `/ws/2/recording/${recordingId}`) {
       assert.equal(url.searchParams.get("inc"), "genres+tags+artist-credits");
@@ -335,13 +365,92 @@ test("503 재시도와 가수 태그 대체에도 헤더와 공용 요청 간격
   });
 
   const expected = { status: "ok", tags: [{ name: "Rock", count: 1, genre: true }] };
-  assert.deepEqual(await Promise.all([fetchTags(song.artist, song.title), fetchTags(song.artist, song.title)]), [expected, expected]);
-  assert.equal(searchCount, 3);
-  assert.equal(paths.length, 7);
-  assert.deepEqual(paths.slice(0, 2), ["/ws/2/recording", "/ws/2/recording"]);
+  assert.deepEqual(await Promise.all([
+    fetchTags(song.artist, song.title), fetchTags(song.artist, "Other Song"),
+  ]), [expected, expected]);
+  assert.equal(paths.length, 8);
+  assert.deepEqual(paths.slice(0, 3), Array<string>(3).fill("/ws/2/recording"));
+  assert.deepEqual(queries, [
+    ...Array<string>(3).fill(String.raw`recording:"A\+\"B\"" AND artist:"A\/B"`),
+    String.raw`recording:"Other Song" AND artist:"A\/B"`,
+  ]);
+  assert.deepEqual(waits.slice(0, 3), [1_000, 100, 10_000]);
   for (let index = 1; index < starts.length; index++) {
     assert.ok(starts[index] - starts[index - 1] >= 1_100, "요청 시작 간격이 1100ms 이상이어야 한다");
   }
+});
+
+test("곡당 재시도 여덟 번을 검색과 조회에 합산하고 다음 호출에서 예산을 초기화한다", async (t) => {
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  const { fetchTags, waits } = await mockMusicBrainzClock(t);
+  t.mock.method(console, "warn", () => {});
+  const searchPath = "/ws/2/recording";
+  const recordingPath = `/ws/2/recording/${recordingId}`;
+  const artistPath = `/ws/2/artist/${artistId}`;
+  const rateLimited = () => new Response(null, { status: 429, headers: { "Retry-After": "0" } });
+  let searches = 0;
+  let lookups = 0;
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.pathname === searchPath) {
+      return ++searches <= 4 ? new Response(null, { status: 503 }) : Response.json(match);
+    }
+    if (url.pathname === recordingPath) {
+      return ++lookups <= 4 ? rateLimited() : Response.json({ "artist-credit": [{ artist: { id: artistId } }] });
+    }
+    assert.equal(url.pathname, artistPath);
+    return rateLimited();
+  });
+
+  const paths = () => reply.mock.calls.map((call) => musicBrainzRequest(call)[0]);
+  assert.deepEqual(await fetchTags(song.artist, song.title), { status: "failed", reason: "HTTP 429" });
+  assert.deepEqual(paths(), [
+    ...Array<string>(5).fill(searchPath),
+    ...Array<string>(5).fill(recordingPath),
+    artistPath,
+  ]);
+  assert.deepEqual(waits.slice(-9), [1_000, 100, 1_000, 100, 1_000, 100, 1_000, 100, 1_100]);
+
+  reply.mock.resetCalls();
+  reply.mock.mockImplementationOnce(async () => rateLimited());
+  reply.mock.mockImplementation(async (url: URL) => Response.json(url.pathname === searchPath
+    ? match : { tags: [{ name: "pop", count: 2 }] }));
+  assert.deepEqual(await fetchTags(song.artist, "다음 곡"), {
+    status: "ok", tags: [{ name: "pop", count: 2, genre: false }],
+  });
+  assert.deepEqual(paths(), [searchPath, searchPath, recordingPath]);
+});
+
+test("400·500 응답과 5초 요청 시간 초과는 재시도하지 않는다", { timeout: 5_000 }, async (t) => {
+  process.env.MUSICBRAINZ_CONTACT = contact;
+  const { fetchTags } = await mockMusicBrainzClock(t);
+  t.mock.method(console, "warn", () => {});
+  const reply = t.mock.method(globalThis, "fetch", async (_url: URL, _options: RequestInit) => new Response(null, { status: 400 }));
+
+  for (const status of [400, 500]) {
+    reply.mock.resetCalls();
+    reply.mock.mockImplementation(async () => new Response(null, { status }));
+    assert.deepEqual(await fetchTags(song.artist, song.title), { status: "failed", reason: `HTTP ${status}` });
+    assert.equal(reply.mock.callCount(), 1);
+  }
+
+  const realSetTimeout = globalThis.setTimeout;
+  const timeout = t.mock.method(globalThis, "setTimeout", (callback: () => void, _milliseconds: number) => realSetTimeout(callback, 0));
+  let aborted = false;
+  reply.mock.resetCalls();
+  reply.mock.mockImplementation(async (_url: URL, { signal }: RequestInit) => {
+    assert.ok(signal);
+    return new Promise<Response>((_resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        aborted = true;
+        reject(signal.reason);
+      }, { once: true });
+    });
+  });
+  assert.deepEqual(await fetchTags(song.artist, song.title), { status: "failed", reason: "네트워크 또는 응답 읽기 오류" });
+  assert.equal(aborted, true);
+  assert.equal(reply.mock.callCount(), 1);
+  assert.equal(timeout.mock.callCount(), 1);
+  assert.equal(timeout.mock.calls[0].arguments[1], 5_000);
 });
 
 test("장르 우선으로 고른 정규화 태그 다섯 개를 source별로 교체한다", async (t) => {
