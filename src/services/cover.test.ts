@@ -8,8 +8,8 @@ import { performance } from "node:perf_hooks";
 import { test, type TestContext } from "node:test";
 import { parse } from "csv-parse/sync";
 import express from "express";
-import { extractOriginCandidates, isCoverTitle, videoOriginCandidates } from "./cover.service.js";
-import type { VideoInfo } from "./youtube-info.service.js";
+import { extractOriginCandidates, isCoverTitle, searchOriginCandidate, videoOriginCandidates } from "./cover.service.js";
+import { getVideoInfo, type SongSearchResult, type VideoInfo } from "./youtube-info.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
 process.env.DOTENV_CONFIG_PATH = "/dev/null";
@@ -60,17 +60,47 @@ test("시드 커버곡 9개의 제목과 원곡 가수 후보를 추출한다", 
   assert.equal(extractOriginCandidates("K-pop Cover", "Singer").title, "K-pop");
 });
 
-test("설명란 크레딧의 두 방향을 시도하고 키워드에서 가수·채널·제목을 제외한다", () => {
+async function descriptionCandidates(info: VideoInfo, origin: ReturnType<typeof extractOriginCandidates>) {
+  const candidates = [];
+  for await (const candidate of videoOriginCandidates(info, origin, song.videoId)) candidates.push(candidate);
+  return candidates;
+}
+
+test("설명란 크레딧의 두 방향을 시도하고 키워드에서 가수·채널·제목을 제외한다", async () => {
   const origin = extractOriginCandidates("아카네 리제-창귀 Cover.", "아카네 리제 (Akane Lize)");
   const info = {
     title: "창귀 Cover", author: "리제 노래 아카이브",
     description: "원곡: 안예은 - 창귀\nOriginal：창귀 / 안예은\n本家-안예은",
     keywords: [" 아카네리제 ", "AKANE LIZE", "리제 노래 아카이브", "창귀", "AHN YE EUN"],
   };
-  assert.deepEqual([...videoOriginCandidates(info, origin)], [
+  assert.deepEqual(await descriptionCandidates(info, origin), [
     { artist: "안예은", title: "창귀" }, { artist: "창귀", title: "안예은" },
     { artist: "안예은", title: "창귀" }, { artist: "창귀", title: "안예은" },
     { artist: "안예은", title: "창귀" }, { artist: "AHN YE EUN", title: "창귀" },
+  ]);
+});
+
+test("설명란 장식·괄호 라벨·일문 인용부호를 처리하고 URL을 제거한다", async () => {
+  const origin = extractOriginCandidates("다른 곡 Cover", "커버 가수");
+  const info = {
+    title: "다른 곡 Cover", author: "채널", keywords: [],
+    description: [
+      "원곡 : 안예은 - 창귀",
+      "♪ Original : Mrs. GREEN APPLE「ケセラセラ」",
+      "【原曲】ピノキオピー / 神っぽいな",
+      "[원곡] WOODZ - Drowning",
+      "Original: https://example.com/xxxx",
+      "🎵 - (Original Artist) ｜ 가수 『제목』 (https://example.com/credit)",
+      "♬ 원곡자: 다른 가수 https://example.com/artist",
+      "Vocal: 커버 가수가 아닌 사람",
+    ].join("\n"),
+  };
+  assert.deepEqual(await descriptionCandidates(info, origin), [
+    { artist: "안예은", title: "창귀" }, { artist: "창귀", title: "안예은" },
+    { artist: "Mrs. GREEN APPLE", title: "ケセラセラ" },
+    { artist: "ピノキオピー", title: "神っぽいな" }, { artist: "神っぽいな", title: "ピノキオピー" },
+    { artist: "WOODZ", title: "Drowning" }, { artist: "Drowning", title: "WOODZ" },
+    { artist: "가수", title: "제목" }, { artist: "다른 가수", title: "다른 곡" },
   ]);
 });
 
@@ -84,15 +114,172 @@ function mockPrisma<K extends string, A extends unknown[], R>(
   return stub;
 }
 
-async function fakeVideoInfo(t: TestContext, info: VideoInfo) {
+async function fakeYouTubeMusic(t: TestContext, info: VideoInfo | { error: string }, songs: SongSearchResult[] = []) {
   const directory = await mkdtemp(join(tmpdir(), "cover-video-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const executable = join(directory, "mock-python");
-  await writeFile(executable, "#!/bin/sh\ncat <<'JSON'\n" + JSON.stringify(info) + "\nJSON\n", { mode: 0o700 });
-  t.mock.method(console, "warn", () => {});
+  const log = join(directory, "calls");
+  await writeFile(executable, `#!/bin/sh
+printf '%s:%s\\n' "${"$"}{2##*/}" "$3" >> "${log}"
+case "$2" in
+  */ytmusic_search.py) cat <<'JSON'
+${JSON.stringify(songs)}
+JSON
+    ;;
+  *) cat <<'JSON'
+${JSON.stringify(info)}
+JSON
+    ;;
+esac
+`, { mode: 0o700 });
   process.env.PYTHON_BIN = executable;
   t.after(() => { delete process.env.PYTHON_BIN; });
+  return () => {
+    try {
+      return readFileSync(log, "utf8").trim().split("\n");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return [];
+    }
+  };
 }
+
+function snippet(info: VideoInfo) {
+  return Response.json({ items: [{ snippet: {
+    title: info.title, channelTitle: info.author, description: info.description, tags: info.keywords,
+  } }] });
+}
+
+function musicPanelHtml(...credits: { title: string; artist: string }[]) {
+  const listItems = credits.map(({ title, artist }) => ({
+    listItemViewModel: { title: { content: title }, subtitle: { content: artist } },
+  }));
+  const sheetViewModel = { content: { listViewModel: { listItems } } };
+  const showSheetCommand = { panelLoadingStrategy: { inlineContent: { sheetViewModel } } };
+  const commandContext = { onTap: { innertubeCommand: { showSheetCommand } } };
+  const header = { listItemViewModel: { title: { content: "Music" }, rendererContext: { commandContext } } };
+  const contents = [{ linearLayoutViewModel: { items: [{ listViewModel: { listItems: [header] } }] } }];
+  const items = [{ itemSectionRenderer: { contents } }];
+  const engagementPanels = [{ engagementPanelSectionListRenderer: {
+    panelIdentifier: "engagement-panel-structured-description",
+    content: { structuredDescriptionContentRenderer: { items } },
+  } }];
+  return `<script>var ytInitialData = ${JSON.stringify({ engagementPanels })};</script>`;
+}
+
+function enableYouTubeKey(t: TestContext) {
+  process.env.YOUTUBE_API_KEY = "mock-video-key";
+  t.after(() => { delete process.env.YOUTUBE_API_KEY; });
+}
+
+test("영상 정보는 Data API를 우선하고 키 없음·403·시간 초과·형식 오류에서 Python으로 넘어간다", async (t) => {
+  const dataInfo = { title: "영상", author: "채널", description: "원곡: BIBI", keywords: ["가수"] };
+  const pythonInfo = { ...dataInfo, author: "Python 채널" };
+  const pythonCalls = await fakeYouTubeMusic(t, pythonInfo);
+  const warning = t.mock.method(console, "warn", () => {});
+  const reply = t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    assert.equal(url.origin + url.pathname, "https://www.googleapis.com/youtube/v3/videos");
+    assert.deepEqual(Object.fromEntries(url.searchParams), { part: "snippet", id: song.videoId, key: "mock-video-key" });
+    assert.equal(init.redirect, "error");
+    assert.ok(init.signal instanceof AbortSignal);
+    return snippet(dataInfo);
+  });
+  enableYouTubeKey(t);
+  assert.deepEqual(await getVideoInfo(song.videoId), dataInfo);
+  reply.mock.mockImplementation(async () => Response.json({ items: [{ snippet: {
+    title: dataInfo.title, channelTitle: dataInfo.author, description: dataInfo.description,
+  } }] }));
+  assert.deepEqual(await getVideoInfo(song.videoId), { ...dataInfo, keywords: [] });
+  assert.deepEqual(pythonCalls(), []);
+
+  reply.mock.mockImplementation(async (url: URL) => Response.json({ error: url.href }, { status: 403 }));
+  assert.deepEqual(await getVideoInfo(song.videoId), pythonInfo);
+  const timeout = t.mock.method(AbortSignal, "timeout", (_ms: number) => AbortSignal.abort());
+  reply.mock.mockImplementation(async (_url: URL, init: RequestInit) => {
+    init.signal?.throwIfAborted();
+    assert.fail("중단 신호가 전달돼야 한다");
+  });
+  assert.deepEqual(await getVideoInfo(song.videoId), pythonInfo);
+  assert.deepEqual(timeout.mock.calls[0].arguments, [5_000]);
+  timeout.mock.restore();
+  reply.mock.mockImplementation(async () => Response.json({ items: [{ snippet: { title: 42 } }] }));
+  assert.deepEqual(await getVideoInfo(song.videoId), pythonInfo);
+  reply.mock.mockImplementation(async () => Response.json({ items: [] }));
+  assert.deepEqual(await getVideoInfo(song.videoId), pythonInfo);
+  delete process.env.YOUTUBE_API_KEY;
+  assert.deepEqual(await getVideoInfo(song.videoId), pythonInfo);
+  assert.equal(reply.mock.callCount(), 6);
+  assert.deepEqual(pythonCalls(), Array(5).fill(`ytmusic_song.py:${song.videoId}`));
+  assert.equal(warning.mock.callCount(), 0);
+
+  enableYouTubeKey(t);
+  process.env.PYTHON_BIN = "/nonexistent-cover-test-python";
+  reply.mock.mockImplementation(async (url: URL) => { throw new Error(url.href); });
+  assert.equal(await getVideoInfo(song.videoId), null);
+  assert.deepEqual(warning.mock.calls.map(({ arguments: args }) => args), [["YouTube 영상 정보를 가져오지 못했습니다."]]);
+});
+
+test("첫 원곡 줄의 YouTube 링크만 조회하고 곡명과 가수를 정리한다", async (t) => {
+  enableYouTubeKey(t);
+  const origin = extractOriginCandidates("가면 무도회 Cover", "아카네 리제");
+  let linked = { title: "[MV] BIBI(비비) _ Animal Farm(가면무도회)", author: "BIBI", description: "", keywords: [] };
+  const reply = t.mock.method(globalThis, "fetch", async (_url: URL) => snippet(linked));
+  const info = { title: "커버", author: "아카네 리제", description: "", keywords: [] };
+  for (const link of [
+    "https://youtu.be/abc", "https://youtube.com/watch?v=abc",
+    "https://music.youtube.com/watch?v=abc", "https://youtube.com/shorts/abc",
+  ]) {
+    reply.mock.resetCalls();
+    assert.deepEqual(await descriptionCandidates({
+      ...info, description: `원곡: ${link} https://youtu.be/second\nOriginal: https://youtu.be/third`,
+    }, origin), [{ artist: "BIBI", title: "Animal Farm" }]);
+    assert.deepEqual(reply.mock.calls.map(({ arguments: [url] }) => {
+      assert.ok(url instanceof URL);
+      return url.searchParams.get("id");
+    }), ["abc"]);
+  }
+  linked = { ...linked, title: "Animal Farm", author: "BIBI - Topic" };
+  assert.deepEqual(await descriptionCandidates({
+    ...info, description: "원곡: https://youtu.be/abc 일반 가수",
+  }, origin), [{ artist: "BIBI", title: "Animal Farm" }, { artist: "일반 가수", title: "가면 무도회" }]);
+  linked = { ...linked, title: "【M/V】Animal Farm(가면무도회) – BIBI(비비) Official Audio", author: "BIBI Official" };
+  assert.deepEqual(await descriptionCandidates({
+    ...info, description: "원곡: https://youtu.be/abc",
+  }, origin), [{ artist: "BIBI", title: "Animal Farm" }]);
+  linked = { ...linked, title: "Official HIGE DANdism - Subtitle (Official Video)", author: "Official HIGE DANdism" };
+  assert.deepEqual(await descriptionCandidates({
+    ...info, description: "원곡: https://youtu.be/abc",
+  }, origin), [{ artist: "Official HIGE DANdism", title: "Subtitle" }]);
+
+  linked = { ...linked, title: "Animal Farm", author: "아카네 리제 - Topic" };
+  assert.deepEqual(await descriptionCandidates({ ...info, description: "원곡: https://youtu.be/abc" }, origin), []);
+  reply.mock.resetCalls();
+  assert.deepEqual(await descriptionCandidates({
+    ...info, description: `원곡: https://youtu.be/${song.videoId}\n원곡: https://youtu.be/second`,
+  }, origin), []);
+  assert.equal(reply.mock.callCount(), 0);
+
+  const pythonCalls = await fakeYouTubeMusic(t, { error: "upstream" });
+  const warning = t.mock.method(console, "warn", () => {});
+  reply.mock.mockImplementation(async () => Response.json({}, { status: 403 }));
+  assert.deepEqual(await descriptionCandidates({
+    ...info, description: "원곡: https://youtu.be/abc\n[원곡] BIBI", keywords: ["비비"],
+  }, origin), [{ artist: "BIBI", title: "가면 무도회" }, { artist: "비비", title: "가면 무도회" }]);
+  assert.deepEqual(pythonCalls(), ["ytmusic_song.py:abc"]);
+  assert.equal(warning.mock.callCount(), 0);
+});
+
+test("제목 검색에서 NFKC·대소문자·공백·괄호 병기를 정리하고 첫 일치 곡의 첫 가수를 확인한다", () => {
+  const { performerNames } = extractOriginCandidates("Song Cover", "아카네 리제 (Akane Lize)");
+  assert.deepEqual(searchOriginCandidate([
+    { title: "다른 곡", artists: ["가수"] },
+    { title: "ＳＯＮＧ(읽기 표기)", artists: ["원곡 가수", "다른 가수"] },
+  ], "s o n g", performerNames), { title: "s o n g", artist: "원곡 가수" });
+  assert.equal(searchOriginCandidate([{ title: "다른 곡", artists: ["가수"] }], "Song", performerNames), undefined);
+  assert.equal(searchOriginCandidate([
+    { title: "Song", artists: ["AKANE LIZE", "원곡 가수"] }, { title: "Song", artists: ["다른 가수"] },
+  ], "Song", performerNames), undefined);
+});
 
 test("커버 태그 갱신과 API 응답", { timeout: 5_000 }, async (t) => {
   let now = performance.now();
@@ -153,7 +340,7 @@ test("커버 태그 갱신과 API 응답", { timeout: 5_000 }, async (t) => {
     delete process.env.MUSICBRAINZ_CONTACT;
   });
 
-  const fetchUpstream = t.mock.method(globalThis, "fetch", async (url: URL) => {
+  const fetchUpstream = t.mock.fn(async (url: URL) => {
     assert.equal(url.hostname, "musicbrainz.org");
     if (url.pathname === "/ws/2/recording") {
       assert.equal(url.searchParams.get("query"), 'recording:"나라는 것" AND artist:"Mrs. GREEN APPLE"');
@@ -164,6 +351,13 @@ test("커버 태그 갱신과 API 응답", { timeout: 5_000 }, async (t) => {
       title: "僕のこと", "artist-credit": [{ name: "Mrs. GREEN APPLE" }],
       genres: [{ name: "rock", count: 10 }], tags: [{ name: "cover", count: 9 }],
     });
+  });
+  const watchPage = t.mock.fn(async (_url: URL) => new Response("invalid html"));
+  const videoApi = t.mock.fn(async (_url: URL) => Response.json({ items: [] }));
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.hostname === "www.youtube.com") return watchPage(url);
+    if (url.hostname === "www.googleapis.com") return videoApi(url);
+    return fetchUpstream(url);
   });
 
   const found = await refreshSongTags(song.id);
@@ -210,7 +404,7 @@ test("커버 태그 갱신과 API 응답", { timeout: 5_000 }, async (t) => {
   });
 
   await t.test("후보는 순서대로 중복 없이 세 개까지 조회한다", async (sub) => {
-    await fakeVideoInfo(sub, {
+    const pythonCalls = await fakeYouTubeMusic(sub, {
       title: "나라는 것 Cover", author: "채널", description: "Music: Mrs. GREEN APPLE\n원곡: 두 번째",
       keywords: ["채널", "나라는 것", "두 번째", "세 번째", "네 번째"],
     });
@@ -223,9 +417,71 @@ test("커버 태그 갱신과 API 응답", { timeout: 5_000 }, async (t) => {
       { artist: "두 번째", title: "나라는 것" },
       { artist: "세 번째", title: "나라는 것" },
     ]);
+    assert.deepEqual(pythonCalls(), [`ytmusic_song.py:${song.videoId}`]);
     const { song: detail } = await (await request("/1")).json();
     assert.deepEqual(detail.tags, ["cover"]);
     assert.equal(detail.original, null);
+  });
+
+  await t.test("음악 패널의 커버 가수를 거르고 제목 후보보다 먼저 확인한다", async (sub) => {
+    const pythonCalls = await fakeYouTubeMusic(sub, { error: "upstream" });
+    enableYouTubeKey(sub);
+    watchPage.mock.mockImplementationOnce(async (url: URL) => {
+      assert.deepEqual(Object.fromEntries(url.searchParams), { v: song.videoId, hl: "en" });
+      return new Response(musicPanelHtml(
+        { title: "가면 무도회", artist: "AKANE LIZE" }, { title: "Animal Farm", artist: "BIBI" },
+      ));
+    });
+    fetchUpstream.mock.mockImplementation(async (url: URL) => {
+      if (url.pathname === "/ws/2/recording") {
+        assert.equal(url.searchParams.get("query"), 'recording:"Animal Farm" AND artist:"BIBI"');
+        return Response.json({ recordings: [{ id: recordingId, score: 90 }] });
+      }
+      return Response.json({ title: "Animal Farm", "artist-credit": [{ name: "BIBI" }], genres: [{ name: "pop", count: 4 }] });
+    });
+    const attempted = sub.mock.fn();
+    assert.equal((await refreshSongTags(song.id, attempted)).status, "ok");
+    assert.deepEqual(attempted.mock.calls.map(({ arguments: args }) => args[0]), [{ artist: "BIBI", title: "Animal Farm" }]);
+    assert.deepEqual(pythonCalls(), []);
+    assert.equal(videoApi.mock.callCount(), 0);
+    assert.deepEqual(rows.map(({ tag }) => tag.name), ["pop", "cover"]);
+  });
+
+  await t.test("영상 정보는 최대 두 번, 제목 검색은 남은 후보가 있을 때 한 번 사용한다", async (sub) => {
+    const pythonCalls = await fakeYouTubeMusic(sub, { error: "upstream" }, [
+      { title: "ケセラセラ", artists: ["Mrs. GREEN APPLE"] },
+    ]);
+    enableYouTubeKey(sub);
+    currentSong = { ...currentSong, title: "아카네 리제-ケセラセラ(케세라세라) Cover." };
+    const coverInfo = { title: currentSong.title, author: currentSong.artist, description: "", keywords: [] };
+    videoApi.mock.mockImplementationOnce(async () => snippet(coverInfo));
+    fetchUpstream.mock.mockImplementation(async (url: URL) => {
+      if (url.pathname === "/ws/2/recording") return Response.json({ recordings: [{ id: recordingId, score: 90 }] });
+      return Response.json({ title: "ケセラセラ", "artist-credit": [{ name: "Mrs. GREEN APPLE" }], genres: [{ name: "pop", count: 4 }] });
+    });
+    const attempted = sub.mock.fn();
+    assert.equal((await refreshSongTags(song.id, attempted)).status, "ok");
+    assert.deepEqual(attempted.mock.calls.map(({ arguments: args }) => args[0]), [
+      { artist: "Mrs. GREEN APPLE", title: "ケセラセラ" },
+    ]);
+    assert.deepEqual(pythonCalls(), ["ytmusic_search.py:ケセラセラ"]);
+    assert.deepEqual(videoApi.mock.calls.map(({ arguments: [url] }) => url.searchParams.get("id")), [song.videoId]);
+    assert.deepEqual(rows.map(({ tag }) => tag.name), ["pop", "cover"]);
+
+    videoApi.mock.resetCalls();
+    videoApi.mock.mockImplementation(async (url: URL) => snippet(url.searchParams.get("id") === song.videoId
+      ? { ...coverInfo, description: "원곡: https://youtu.be/abc\nOriginal: https://youtu.be/second", keywords: ["가수 A", "가수 B"] }
+      : { title: "Animal Farm", author: "BIBI - Topic", description: "", keywords: [] }));
+    fetchUpstream.mock.mockImplementation(async (url: URL) =>
+      Response.json(url.pathname === "/ws/2/artist" ? { artists: [] } : { recordings: [] }));
+    attempted.mock.resetCalls();
+    assert.equal((await refreshSongTags(song.id, attempted)).status, "not_found");
+    assert.deepEqual(attempted.mock.calls.map(({ arguments: args }) => args[0]), [
+      { artist: "BIBI", title: "Animal Farm" }, { artist: "가수 A", title: "ケセラセラ(케세라세라)" },
+      { artist: "가수 B", title: "ケセラセラ(케세라세라)" },
+    ]);
+    assert.deepEqual(pythonCalls(), ["ytmusic_search.py:ケセラセラ"]);
+    assert.deepEqual(videoApi.mock.calls.map(({ arguments: [url] }) => url.searchParams.get("id")), [song.videoId, "abc"]);
   });
 
   currentSong = { ...currentSong, title: "아카네 리제-창귀 Cover." };

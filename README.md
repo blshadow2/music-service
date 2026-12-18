@@ -30,9 +30,11 @@ PostgreSQL 데이터는 `music-db-data` 볼륨에 저장된다. DB는 Compose �
 ### 곡 태그 일괄 조회
 
 배포 서버에서 `MUSICBRAINZ_CONTACT`를 설정한 뒤 실행한다.
-곡 태그는 MusicBrainz를 먼저 조회하고, 태그를 찾지 못하면 YouTube 영상 주제 분류로 장르를 채운다.
+곡 태그는 MusicBrainz를 먼저 조회하고, 태그를 찾지 못한 일반 곡에는 YouTube 태그를 붙인다.
+YouTube 태그는 영상 주제 13종에서 고른 장르 최대 2개와 제목·가수의 문자로 판정한 언어 최대 1개로 구성한다.
+히라가나·가타카나가 있으면 `japanese`, 그 외에 한글이 있으면 `korean`을 붙인다. YouTube의 독립 음악 주제에는 `indie`를 붙이지 않는다.
 YouTube 주제 분류를 사용하려면 Google Cloud 콘솔에서 YouTube Data API v3를 사용 설정하고 사용자 인증 정보에서 API 키를 만든다.
-키의 API 제한에서 YouTube Data API v3만 허용한 뒤 `YOUTUBE_API_KEY`에 설정한다. YouTube 조회에는 곡당 1 unit이 든다.
+키의 API 제한에서 YouTube Data API v3만 허용한 뒤 `YOUTUBE_API_KEY`에 설정한다. 영상 주제 조회에는 곡당 1 unit이 든다.
 
 ```sh
 sudo docker compose run --rm --no-deps app node_modules/.bin/tsx scripts/fill-tags.ts [--limit N] [--retry-untagged]
@@ -52,6 +54,20 @@ MusicBrainz 조회가 실패하면 기존 MusicBrainz 태그가 없는 곡에 Yo
 `임시`는 YouTube로 임시 태그를 붙인 곡 수이며 연속 실패 집계를 초기화한다. `못 찾음`은 조회를 끝냈지만 저장할 태그가 없었던 곡 수다.
 `실패`는 조회를 마치지 못한 곡 수, `남은 곡`은 이번 실행에서 선택했지만 중단 전에 시도하지 못한 곡 수다.
 실패 없이 완료하면 종료 코드 0이고, 조회 실패가 한 건이라도 있거나 실행 설정에 문제가 있으면 1이다.
+
+기존 YouTube 태그를 다시 계산하려면 `--refresh-youtube`를 사용한다. YouTube 태그가 있는 일반 곡의 태그를 새 규칙으로 교체하고 연결이 없는 태그를 삭제한다. 기존 조회 시각과 임시·확정 상태를 보존한다.
+
+```sh
+sudo docker compose run --rm --no-deps app node_modules/.bin/tsx scripts/fill-tags.ts --refresh-youtube [--limit N]
+```
+
+`--refresh-youtube`는 `--covers`, `--retry-untagged`와 각각 별도로 실행한다.
+
+#### 커버곡
+
+`--covers`는 커버곡의 원곡 정보와 태그를 다시 조회한다.
+원곡 후보는 영상의 음악 패널 → 커버 제목 → 설명란(YouTube Data API, 키가 없거나 조회 실패 시 ytmusicapi) → 키워드 → YouTube Music 제목 검색 순서로 확인한다.
+YouTube Data API는 커버 영상과 설명란의 첫 원곡 링크 영상에 각각 1 unit씩, 커버곡당 최대 2 unit을 사용한다.
 
 ### 백업과 복원
 

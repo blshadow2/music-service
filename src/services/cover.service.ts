@@ -1,5 +1,5 @@
 import { artistSearchCandidates } from "./musicbrainz.service.js";
-import type { VideoInfo } from "./youtube-info.service.js";
+import { getVideoInfo, type SongSearchResult, type VideoInfo } from "./youtube-info.service.js";
 
 export type OriginCandidate = { artist: string; title: string };
 
@@ -92,25 +92,118 @@ export function extractOriginCandidates(rawTitle: string, performer: string) {
   return { title, candidates, performerNames };
 }
 
-export function* videoOriginCandidates(info: VideoInfo, origin: ReturnType<typeof extractOriginCandidates>) {
+const creditLabel = "원곡자?|원작|original(?: song| artist)?|本家|原曲|song(?: by)?|music(?: by)?";
+const descriptionCredit = new RegExp(
+  String.raw`^[\s♪♬🎵*•-]*(?:(?:\[(?:${creditLabel})\]|【(?:${creditLabel})】|\((?:${creditLabel})\))\s*[:：|｜-]?`
+  + String.raw`|(?:${creditLabel})\s*[:：|｜-])\s*(.+)$`, "iu",
+);
+const webUrl = /https?:\/\/[^\s<>()\[\]"'「」『』]+/giu;
+const creditUrl = new RegExp(`<${webUrl.source}>|\\(${webUrl.source}\\)|\\[${webUrl.source}\\]|${webUrl.source}`, "giu");
+const quotedCredit = /^(.+?)\s*[「『]([^」』]+)[」』]$/u;
+
+export function outsideParentheses(value: string) {
+  return value.replace(/\s*\([^()]*\)|\s*（[^（）]*）/gu, "").trim();
+}
+
+function youtubeVideoId(link: string) {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return null;
+  }
+  let id: string | null = null;
+  if (url.hostname === "youtu.be") id = url.pathname.slice(1);
+  else if (["youtube.com", "www.youtube.com", "music.youtube.com", "m.youtube.com"].includes(url.hostname)) {
+    if (url.pathname === "/watch") id = url.searchParams.get("v");
+    else if (url.pathname.startsWith("/shorts/")) id = url.pathname.slice("/shorts/".length);
+  }
+  return id && /^[\w-]+$/u.test(id) ? id : null;
+}
+
+const videoDecoration = "official (?:mv|m/v|(?:music )?video|audio)|lyric video|music video|m/v|mv";
+const wrappedDecoration = `(?:\\[(?:${videoDecoration})\\]|\\((?:${videoDecoration})\\)|【(?:${videoDecoration})】)`;
+const leadingDecoration = new RegExp(`^(?:${wrappedDecoration}|(?:${videoDecoration})(?=\\s|$))[\\s|:_–—-]*`, "iu");
+const trailingDecoration = new RegExp(`[\\s|:_–—-]*(?:${wrappedDecoration}|(?<=\\s|^)(?:${videoDecoration}))$`, "iu");
+
+function stripVideoDecorations(value: string) {
+  let title = value.normalize("NFKC").trim();
+  while (true) {
+    const stripped = title.replace(leadingDecoration, "").replace(trailingDecoration, "").trim();
+    if (stripped === title) return title;
+    title = stripped;
+  }
+}
+
+function linkedVideoCandidate(info: VideoInfo): OriginCandidate {
+  const title = stripVideoDecorations(info.title);
+  const channel = info.author.trim().replace(/(?:\s+-\s*Topic|\s+Official)+$/iu, "").trim();
+  // 인용부호 앞부분에 구분자가 있으면 그 구분자를 먼저 쓴다.
+  const pair = /^(.+?)(?:\s+[_–|-]\s+(.+)|\s*[「『]([^」』]+)[」』]$)/u.exec(title);
+  if (!pair) return { artist: outsideParentheses(channel), title: outsideParentheses(title) };
+  const left = outsideParentheses(pair[1]);
+  const right = outsideParentheses(pair[2] ?? pair[3]);
+  return nameKey(right) === nameKey(outsideParentheses(channel))
+    ? { artist: right, title: left } : { artist: left, title: right };
+}
+
+export function isOriginArtist(artist: string, performerNames: ReadonlySet<string>) {
+  return Boolean(artist.trim()) && ![artist, ...artistNames(artist)].some((name) => performerNames.has(nameKey(name)));
+}
+
+export function searchOriginCandidate(
+  songs: SongSearchResult[], title: string, performerNames: ReadonlySet<string>,
+): OriginCandidate | undefined {
+  const titleKey = nameKey(outsideParentheses(title.normalize("NFKC")));
+  const match = songs.find((song) => nameKey(outsideParentheses(song.title.normalize("NFKC"))) === titleKey);
+  const artist = match?.artists[0]?.trim();
+  if (titleKey && artist && isOriginArtist(artist, performerNames)) return { artist, title };
+}
+
+export async function* videoOriginCandidates(
+  info: VideoInfo, origin: ReturnType<typeof extractOriginCandidates>, videoId: string,
+) {
   const excluded = new Set([...origin.performerNames, ...artistNames(info.author).map(nameKey), nameKey(origin.title)]);
   function candidate(artist: string, title: string) {
     return artist && title && !excluded.has(nameKey(artist)) && !/https?:\/\//i.test(artist) ? { artist, title } : null;
   }
 
+  let firstCredit = true;
   for (const line of info.description.split(/\r?\n/)) {
-    const credit = /^\s*(?:원곡|original|本家|原曲|song by|music)\s*[:：-]\s*(.+)$/iu.exec(line);
+    const credit = descriptionCredit.exec(line);
     if (!credit) continue;
-    const value = credit[1].trim();
+    const rawValue = credit[1].trim();
+    if (firstCredit) {
+      firstCredit = false;
+      const [link] = rawValue.match(webUrl) ?? [];
+      const id = link && youtubeVideoId(link);
+      if (id && id !== videoId) {
+        const linked = await getVideoInfo(id, { quiet: true });
+        if (linked) {
+          const match = linkedVideoCandidate(linked);
+          if (match.title && isOriginArtist(match.artist, origin.performerNames)) yield match;
+        }
+      }
+    }
+
+    const value = trimSeparators(rawValue.replace(creditUrl, " ").replace(/^[\s♪♬🎵*•-]+/u, ""));
+    if (!value) continue;
+    const quoted = quotedCredit.exec(value);
+    if (quoted) {
+      const match = candidate(quoted[1].trim(), quoted[2].trim());
+      if (match) yield match;
+      continue;
+    }
+
     const pair = /^(.+?)(?:\s+[-–—]\s+|\s*\/\s*)(.+)$/u.exec(value);
-    if (pair && !/https?:\/\//i.test(value)) {
+    if (pair) {
       const first = pair[1].trim();
       const second = pair[2].trim();
       const candidates = [{ artist: first, title: second }, { artist: second, title: first }];
       if (nameKey(first) === nameKey(origin.title)) candidates.reverse();
       for (const { artist, title } of candidates) {
         // 방향이 불분명한 크레딧은 순서를 바꾼 조합도 검색한다.
-        if (artist && title && !origin.performerNames.has(nameKey(artist))) yield { artist, title };
+        if (title && isOriginArtist(artist, origin.performerNames)) yield { artist, title };
       }
     } else {
       const match = candidate(value, origin.title);

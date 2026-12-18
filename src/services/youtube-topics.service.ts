@@ -4,7 +4,6 @@ const topicTags = new Map([
   ["Rhythm_and_blues", "r&b"],
   ["Electronic_music", "electronic"],
   ["Rock_music", "rock"],
-  ["Independent_music", "indie"],
   ["Soul_music", "soul"],
   ["Jazz", "jazz"],
   ["Classical_music", "classical"],
@@ -20,6 +19,22 @@ type TopicTagResult =
   | { status: "not_found" }
   | { status: "failed"; reason: string }
   | { status: "disabled" };
+
+export function languageTag(title: string, artist: string): "japanese" | "korean" | undefined {
+  const text = `${title} ${artist}`.normalize("NFKC");
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) return "japanese";
+  if (/\p{Script=Hangul}/u.test(text)) return "korean";
+}
+
+export function selectYouTubeTags(
+  topics: Extract<TopicTagResult, { status: "ok" | "not_found" }>, title: string, artist: string,
+) {
+  const genres = topics.status === "ok" ? topics.tags.slice(0, 2) : [];
+  const tags = genres.map((name, index) => ({ name, weight: genres.length - index + 1 }));
+  const language = languageTag(title, artist);
+  if (language) tags.push({ name: language, weight: 1 });
+  return tags;
+}
 
 let warnedAboutKey = false;
 
