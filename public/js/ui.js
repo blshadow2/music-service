@@ -106,7 +106,7 @@ export function playlistCover(id, className = "") {
 }
 
 // 썸네일, 제목, 가수를 한 칸에 담는다. 제목은 곡 상세, 가수는 가수 필터로 연결된다.
-export function trackCell(song) {
+export function trackCell(song, ...details) {
   const track = element("div", "");
   track.className = "track";
   const text = element("div", "");
@@ -115,7 +115,7 @@ export function trackCell(song) {
   title.className = "track-title";
   const artist = link(`/?${new URLSearchParams({ artist: song.artist })}`, song.artist);
   artist.className = "track-artist";
-  text.append(title, artist);
+  text.append(title, artist, ...details);
   track.append(thumbnail(song.videoId), text);
   return track;
 }

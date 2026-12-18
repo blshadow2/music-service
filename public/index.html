@@ -31,6 +31,15 @@
           </select>
         </label>
         <button type="submit">검색</button>
+        <input name="tag" type="hidden">
+        <div id="popular-tag-filter" class="tag-filter-row" hidden>
+          <span id="popular-tag-label">인기 태그</span>
+          <div id="popular-tags" class="tag-chips" role="group" aria-labelledby="popular-tag-label"></div>
+        </div>
+        <div id="selected-tag-filter" class="tag-filter-row" hidden>
+          <span>선택한 태그</span>
+          <button id="clear-tag" class="tag-chip is-selected" type="button"></button>
+        </div>
       </form>
       <div id="playlist-controls">
         <p id="playlist-hint" role="status"></p>

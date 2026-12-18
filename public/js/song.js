@@ -1,7 +1,7 @@
 import { api, loginUrl, showError, showMessage } from "./api.js";
 import { getMe, renderNav } from "./nav.js";
 import { playSong } from "./player.js";
-import { thumbnailUrl } from "./ui.js";
+import { link, thumbnailUrl } from "./ui.js";
 
 const songId = new URLSearchParams(location.search).get("id");
 const form = document.querySelector("#review-form");
@@ -10,10 +10,39 @@ const deleteButton = document.querySelector("#delete-review");
 const feedback = document.querySelector("#review-feedback");
 const loadFeedback = document.querySelector("#load-feedback");
 const detail = document.querySelector("#song-detail");
+const songTags = document.querySelector("#song-tags");
+const songTagsEmpty = document.querySelector("#song-tags-empty");
+const refreshTagsButton = document.querySelector("#refresh-tags");
+const tagFeedback = document.querySelector("#tag-feedback");
 
 let me;
 let ownReview;
 let saving = false;
+
+function renderTags(tags = []) {
+  songTags.replaceChildren(...tags.map((tag) => {
+    const chip = link(`/index.html?${new URLSearchParams({ tag })}`, tag);
+    chip.className = "tag-chip";
+    return chip;
+  }));
+  songTags.hidden = !tags.length;
+  songTagsEmpty.hidden = !!tags.length;
+}
+
+async function refreshTags() {
+  if (refreshTagsButton.disabled) return;
+  refreshTagsButton.disabled = true;
+  showMessage(tagFeedback, "태그를 가져오는 중입니다.");
+  try {
+    const { song } = await api(`/songs/${songId}/tags/refresh`, { method: "POST", allow401: true });
+    renderTags(song.tags);
+    showMessage(tagFeedback, "태그를 다시 가져왔습니다.");
+  } catch (error) {
+    showError(tagFeedback, error.status === 401 ? new Error("태그를 다시 가져오려면 로그인해 주세요.") : error);
+  } finally {
+    refreshTagsButton.disabled = false;
+  }
+}
 
 function renderReviews(reviews) {
   const list = document.querySelector("#reviews");
@@ -74,6 +103,7 @@ async function loadSong() {
   detail.hidden = false;
   document.querySelector("#now-panel").hidden = false;
   showMessage(loadFeedback, "");
+  return song;
 }
 
 // 리뷰 요청을 한 번씩 처리한다. 400·403·404·409는 폼에 표시하고 401은 로그인으로 이동한다.
@@ -128,9 +158,12 @@ async function init() {
   document.querySelector("#review-login").href = loginUrl();
   form.addEventListener("submit", submitReview);
   deleteButton.addEventListener("click", deleteReview);
+  refreshTagsButton.addEventListener("click", refreshTags);
   try {
     me = await getMe();
-    await loadSong();
+    const song = await loadSong();
+    renderTags(song.tags);
+    refreshTagsButton.hidden = !me;
   } catch (error) {
     showError(loadFeedback, error);
   }
