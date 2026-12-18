@@ -21,16 +21,13 @@ test("song queries trim search filters and omit blank values", () => {
   }
 });
 
-test("song queries encode tags alongside search filters and omit blank tags", () => {
+test("song queries encode tag names in q and discard legacy tag fields", () => {
   const formData = new FormData();
-  formData.set("q", " 밤 ");
+  formData.set("q", " R&B / 인디 ");
   formData.set("artist", " LUCY ");
   formData.set("sort", "rating");
-  formData.set("tag", " R&B / 인디 ");
-  assert.equal(buildSongQuery(formData).toString(), "q=%EB%B0%A4&artist=LUCY&sort=rating&tag=R%26B+%2F+%EC%9D%B8%EB%94%94");
-
-  formData.set("tag", " \t ");
-  assert.equal(buildSongQuery(formData).has("tag"), false);
+  formData.set("tag", "pop");
+  assert.equal(buildSongQuery(formData).toString(), "q=R%26B+%2F+%EC%9D%B8%EB%94%94&artist=LUCY&sort=rating");
 });
 
 test("API sends JSON and handles an empty 204 response", async (t) => {

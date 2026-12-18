@@ -728,7 +728,11 @@ test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 
   assert.equal(list.status, 200);
   assert.deepEqual((await list.json()).songs[0].tags, ["rock", "pop"]);
   assert.deepEqual(findSongs.mock.calls[0].arguments[0]?.where, {
-    OR: [{ title: { contains: "A", mode: "insensitive" } }, { artist: { contains: "A", mode: "insensitive" } }],
+    OR: [
+      { title: { contains: "A", mode: "insensitive" } },
+      { artist: { contains: "A", mode: "insensitive" } },
+      { songTags: { some: { tag: { name: "a" } } } },
+    ],
     artist: { equals: "A/B", mode: "insensitive" },
     songTags: { some: { tag: { name: "rock" } } },
   });
@@ -739,6 +743,57 @@ test("곡·태그 경로가 검색, 조회, 스로틀링을 처리하고 태그 
   assert.deepEqual(await (await request("/tags")).json(), { tags: [{ name: "rock", songCount: 2 }] });
   assert.equal(findTags.mock.calls[0].arguments[0]?.take, 50);
   assert.deepEqual(findTags.mock.calls[0].arguments[0]?.orderBy, [{ songTags: { _count: "desc" } }, { name: "asc" }]);
+
+  await t.test("검색어로 태그 이름을 정규화해 정확히 일치시키고 나머지 필터와 함께 적용한다", async () => {
+    const longTitle = "z".repeat(31);
+    const fixtures = [
+      { ...song, title: "Midnight", artist: "LUCY", tags: ["rock", "pop"] },
+      { ...song, id: 43, title: "Sunrise", artist: "LUCY", tags: ["j-pop"] },
+      { ...song, id: 44, title: "Afterglow", artist: "LUCY", tags: ["synthpop"] },
+      { ...song, id: 45, title: longTitle, artist: "LUCY", tags: [] },
+    ];
+    findSongTags.mock.mockImplementation(async ({ where }: Prisma.SongTagFindManyArgs) => {
+      const songIds = typeof where?.songId === "object" ? where.songId.in : undefined;
+      assert.ok(Array.isArray(songIds));
+      return fixtures.filter(({ id }) => songIds.includes(id))
+        .flatMap(({ id, tags }) => tags.map((name) => ({ songId: id, tag: { name } })));
+    });
+    findSongs.mock.mockImplementation(async ({ where }: Prisma.SongFindManyArgs) => {
+      const requiredArtist = typeof where?.artist === "object" ? where.artist.equals : undefined;
+      const requiredTag = where?.songTags?.some?.tag?.name;
+      return fixtures.filter(({ title, artist, tags }) => {
+        if (typeof requiredArtist === "string" && artist.toLowerCase() !== requiredArtist.toLowerCase()) return false;
+        if (typeof requiredTag === "string" && !tags.includes(requiredTag)) return false;
+        return where?.OR?.some((term) =>
+          (typeof term.title === "object" && title.toLowerCase().includes(String(term.title.contains).toLowerCase())) ||
+          (typeof term.artist === "object" && artist.toLowerCase().includes(String(term.artist.contains).toLowerCase())) ||
+          tags.includes(String(term.songTags?.some?.tag?.name)),
+        );
+      });
+    });
+
+    const cases = [
+      ["pop", "pop", "", [42]],
+      ["po", "po", "", []],
+      ["ＰＯＰ", "pop", "", [42]],
+      ["nigh", "nigh", "", [42]],
+      ["luc", "luc", "", [42, 43, 44, 45]],
+      [longTitle, null, "", [45]],
+      ["pop", "pop", "&tag=rock&artist=lucy", [42]],
+      ["pop", "pop", "&tag=j-pop&artist=lucy", []],
+      ["pop", "pop", "&tag=rock&artist=other", []],
+    ] as const;
+    for (const [q, tag, filters, ids] of cases) {
+      const response = await request(`/songs?${new URLSearchParams({ q })}${filters}`);
+      assert.equal(response.status, 200);
+      assert.deepEqual((await response.json()).songs.map(({ id }: { id: number }) => id), ids);
+      assert.deepEqual(findSongs.mock.calls.at(-1)?.arguments[0].where?.OR, [
+        { title: { contains: q, mode: "insensitive" } },
+        { artist: { contains: q, mode: "insensitive" } },
+        ...(tag === null ? [] : [{ songTags: { some: { tag: { name: tag } } } }]),
+      ]);
+    }
+  });
 
   assert.equal((await post(song.id)).status, 401);
   for (let count = 0; count < 10; count++) assert.equal((await post(999, 1)).status, 404);

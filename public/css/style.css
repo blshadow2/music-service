@@ -636,20 +636,12 @@ input[type="checkbox"] {
   margin-top: 32px;
 }
 
-.tag-filter-row,
 .tag-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-
-.tag-filter-row {
-  flex: 1 0 100%;
-  column-gap: 12px;
-  color: var(--text-2);
-  font-size: 14px;
 }
 
 .tag-chip {
@@ -672,15 +664,6 @@ input[type="checkbox"] {
 .tag-chip:hover {
   background: var(--raised-2);
   border-color: var(--text-2);
-}
-
-.tag-chip:is([aria-pressed="true"], .is-selected) {
-  background: var(--text);
-  color: var(--black);
-}
-
-.track-text .tag-chips {
-  margin-top: 4px;
 }
 
 #refresh-tags {

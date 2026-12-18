@@ -3,7 +3,7 @@ import { matchedData } from "express-validator";
 import { prisma } from "../config/prisma.js";
 import { Prisma, type Song } from "../generated/prisma/client.js";
 import { getRatingStats } from "../services/rating.service.js";
-import { getTagsForSongs, queueTagRefresh, refreshSongTags } from "../services/tags.service.js";
+import { getTagsForSongs, isValidTagName, normalizeTagName, queueTagRefresh, refreshSongTags } from "../services/tags.service.js";
 import { AppError } from "../utils/AppError.js";
 import { extractVideoId } from "../utils/youtube.js";
 
@@ -36,6 +36,10 @@ export const listSongs: RequestHandler = async (req, res) => {
       { title: { contains, mode: "insensitive" } },
       { artist: { contains, mode: "insensitive" } },
     ];
+    const tagName = normalizeTagName(q);
+    if (isValidTagName(tagName)) {
+      where.OR.push({ songTags: { some: { tag: { name: tagName } } } });
+    }
   }
   if (artist !== undefined) {
     where.artist = { equals: escapeSearchText(artist), mode: "insensitive" };

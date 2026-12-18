@@ -21,7 +21,7 @@ let saving = false;
 
 function renderTags(tags = []) {
   songTags.replaceChildren(...tags.map((tag) => {
-    const chip = link(`/index.html?${new URLSearchParams({ tag })}`, tag);
+    const chip = link(`/index.html?${new URLSearchParams({ q: tag })}`, tag);
     chip.className = "tag-chip";
     return chip;
   }));
