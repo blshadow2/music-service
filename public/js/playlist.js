@@ -1,7 +1,7 @@
 import { api, showError, showMessage } from "./api.js";
 import { getMe, renderNav } from "./nav.js";
 import { createPlaylistPlayer, nextPlaylistItem } from "./player.js";
-import { element, fillCover, icon, iconButton, link, playlistPath, trackCell } from "./ui.js";
+import { element, fillCover, icon, iconButton, link, playlistPath, trackCell, youtubeExportFeedback } from "./ui.js";
 
 const path = playlistPath(new URLSearchParams(location.search).get("id"));
 const feedback = document.querySelector("#feedback");
@@ -19,6 +19,7 @@ let playingId = null;
 let saveOrder;
 let sortForm;
 let deletePlaylistButton;
+let exportPlaylistButton;
 
 function orderChanged() {
   return items.some(({ song }, index) => song.id !== playlist.items[index].song.id);
@@ -127,6 +128,7 @@ function renderItems() {
     document.querySelector("#order-status").textContent = dirty ? "저장하지 않은 순서 변경이 있습니다" : "";
     for (const control of sortForm.elements) control.disabled = busy || items.length === 0;
     deletePlaylistButton.disabled = busy;
+    exportPlaylistButton.disabled = busy || items.length === 0;
   }
   markPlaying();
 }
@@ -156,6 +158,8 @@ function mountOwnerTools() {
   document.querySelector("#owner-tools").append(document.querySelector("#owner-template").content.cloneNode(true));
   document.querySelector("#order-tools").append(document.querySelector("#order-template").content.cloneNode(true));
   document.querySelector("#edit-playlist").href = `/playlist-form.html?id=${playlist.id}`;
+  exportPlaylistButton = document.querySelector("#export-playlist");
+  exportPlaylistButton.addEventListener("click", startYouTubeExport);
   deletePlaylistButton = document.querySelector("#delete-playlist");
   deletePlaylistButton.addEventListener("click", deletePlaylist);
   saveOrder = document.querySelector("#save-order");
@@ -258,6 +262,42 @@ function deletePlaylist() {
   });
 }
 
+function startYouTubeExport() {
+  if (exportPlaylistButton.disabled) return;
+  let message = "Google 계정에 비공개 재생목록을 만듭니다. 최대 100곡까지 내보낼 수 있습니다.";
+  if (items.length > 100) message += "\n이 플레이리스트는 앞 100곡만 내보냅니다.";
+  if (orderChanged()) message += "\n저장하지 않은 순서 변경은 반영되지 않습니다.";
+  if (!window.confirm(message)) return;
+
+  return mutate(async () => {
+    const exportPath = `/youtube/export/${playlist.id}`;
+    const check = await api(`${exportPath}/check`, { allow401: true });
+    if (check !== null) throw new Error("YouTube 내보내기를 시작할 수 없습니다.");
+    location.assign(`/api${exportPath}/start`);
+  });
+}
+
+async function loadYouTubeExportResult() {
+  const url = new URL(location.href);
+  if (url.searchParams.get("export") !== "1") return;
+  const target = document.querySelector("#export-feedback");
+
+  try {
+    const result = await api("/youtube/export/result", { allow401: true });
+    const presentation = youtubeExportFeedback(result);
+    if (!presentation) return;
+    if (presentation.isError) showError(target, presentation);
+    else showMessage(target, presentation.message);
+    if (presentation.url) target.append(" ", link(presentation.url, "YouTube에서 열기"));
+  } catch (error) {
+    if (error.status !== 404) showError(target, error);
+  } finally {
+    url.searchParams.delete("export");
+    history.replaceState(history.state, "", url);
+  }
+}
+
 playFirst.addEventListener("click", () => play(items[0].song, true));
 renderNav();
 loadPlaylist();
+loadYouTubeExportResult();

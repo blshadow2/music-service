@@ -147,3 +147,35 @@ export function playlistPath(id) {
   const segment = id && !/^\.{1,2}$/.test(id) ? encodeURIComponent(id) : "invalid";
   return `/playlists/${segment}`;
 }
+
+const exportFailureReasons = new Map([
+  ["authorizationFailed", "Google 동의를 완료하지 못했습니다."],
+  ["tokenExchangeFailed", "Google 인증을 완료하지 못했습니다."],
+  ["playlistCreateFailed", "YouTube에서 재생목록을 만들지 못했습니다."],
+  ["itemInsertFailed", "YouTube 재생목록에 곡을 추가하지 못했습니다."],
+  ["quotaExceeded", "YouTube API 사용 한도를 초과했습니다."],
+  ["emptyPlaylist", "내보낼 곡이 없습니다."],
+  ["NOT_FOUND", "플레이리스트를 찾을 수 없습니다."],
+  ["FORBIDDEN", "플레이리스트 소유자만 내보낼 수 있습니다."],
+  ["exportFailed", "플레이리스트를 읽지 못했습니다."],
+]);
+
+export function youtubeExportFeedback({ status, added, skipped, truncated, reason, url }) {
+  if (status === "cancelled") return { message: "내보내기를 취소했습니다" };
+  if (status === "failed") {
+    const detail = exportFailureReasons.get(reason) ?? reason;
+    const message = "YouTube 내보내기에 실패했습니다.";
+    return { message: detail ? `${message} ${detail}` : message, isError: true };
+  }
+  if (status !== "done" && status !== "partial") return null;
+
+  const message = status === "done"
+    ? `YouTube에 내보냈습니다. 추가 ${added}곡.`
+    : `YouTube에 일부 곡을 내보냈습니다. 추가 ${added}곡, 건너뜀 ${skipped}곡.`;
+  const isYouTubeUrl = typeof url === "string"
+    && (url.startsWith("https://www.youtube.com/") || url.startsWith("https://music.youtube.com/"));
+  return {
+    message: truncated ? `${message} 앞 100곡만 내보내기 대상에 포함했습니다.` : message,
+    url: isYouTubeUrl ? url : null,
+  };
+}
