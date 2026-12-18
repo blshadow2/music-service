@@ -188,3 +188,11 @@ POST {{baseUrl}}/api/songs/20/tags/refresh
 
 ### 40. 없는 곡의 태그 갱신 → 404
 POST {{baseUrl}}/api/songs/2147483647/tags/refresh
+
+### 41. 커버 태그가 붙은 곡 목록 → 200
+GET {{baseUrl}}/api/songs?tag=cover
+
+### 42. 커버곡 상세에서 원곡 확인 → 200
+# 41번 응답에서 조회할 곡의 id로 바꾼다.
+@coverSongId = 20
+GET {{baseUrl}}/api/songs/{{coverSongId}}

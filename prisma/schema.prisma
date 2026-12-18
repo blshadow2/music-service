@@ -26,6 +26,8 @@ model Song {
   createdById   Int?
   createdAt     DateTime       @default(now())
   tagsFetchedAt DateTime?
+  originalArtist String?
+  originalTitle  String?
   // 등록 계정이 삭제되면 등록자만 비우고 곡은 보존한다.
   createdBy     User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   playlistItems PlaylistItem[]

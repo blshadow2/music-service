@@ -8,7 +8,8 @@ import { AppError } from "../utils/AppError.js";
 import { extractVideoId } from "../utils/youtube.js";
 
 // 단건 응답에 집계 값을 붙인다. 리뷰가 없는 곡에도 기본값이 포함된다.
-type PublicSong = Omit<Song, "tagsFetchedAt">;
+const omitSongInternals = { tagsFetchedAt: true, originalArtist: true, originalTitle: true } as const;
+type PublicSong = Omit<Song, keyof typeof omitSongInternals>;
 
 async function withRating(song: PublicSong) {
   const stats = await getRatingStats([song.id]);
@@ -48,7 +49,7 @@ export const listSongs: RequestHandler = async (req, res) => {
   if (sort === "artist") orderBy.unshift({ artist: "asc" });
   if (sort === "newest") orderBy.unshift({ createdAt: "desc" });
 
-  const songs = await prisma.song.findMany({ where, orderBy, omit: { tagsFetchedAt: true } });
+  const songs = await prisma.song.findMany({ where, orderBy, omit: omitSongInternals });
   const ids = songs.map((song) => song.id);
   const [stats, tags] = await Promise.all([getRatingStats(ids), getTagsForSongs(ids)]);
   const results = songs.map((song) => ({ ...song, ...stats.get(song.id)!, tags: tags.get(song.id)! }));
@@ -65,7 +66,9 @@ export const getSong: RequestHandler = async (req, res) => {
     omit: { tagsFetchedAt: true },
   });
   if (!song) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
-  res.json({ song: await withRatingAndTags(song) });
+  const { originalArtist, originalTitle, ...publicSong } = song;
+  const original = originalArtist && originalTitle ? { artist: originalArtist, title: originalTitle } : null;
+  res.json({ song: { ...await withRatingAndTags(publicSong), original } });
 };
 
 export const refreshTags: RequestHandler = async (req, res, next) => {
@@ -82,7 +85,8 @@ export const refreshTags: RequestHandler = async (req, res, next) => {
     await getSong(req, res, next);
     return;
   }
-  res.json({ song: await withRatingAndTags(result.song) });
+  const original = "original" in result ? result.original : null;
+  res.json({ song: { ...await withRatingAndTags(result.song), original } });
 };
 
 // 로그인 사용자의 곡을 등록한다. 입력 오류는 400, 미인증은 401, 중복은 409다.
@@ -93,7 +97,7 @@ export const createSong: RequestHandler = async (req, res) => {
   try {
     song = await prisma.song.create({
       data: { videoId, title, artist, createdById: req.user!.id },
-      omit: { tagsFetchedAt: true },
+      omit: omitSongInternals,
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -124,7 +128,7 @@ export const updateSong: RequestHandler = async (req, res) => {
   const song = await prisma.song.update({
     where: { id: Number(req.params.id), createdById: req.user!.id },
     data: { title, artist },
-    omit: { tagsFetchedAt: true },
+    omit: omitSongInternals,
   });
   res.json({ song: await withRating(song) });
 };

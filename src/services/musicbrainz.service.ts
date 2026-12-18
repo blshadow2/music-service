@@ -23,6 +23,10 @@ export type MusicBrainzTagResult =
   | { status: "failed"; reason: string }
   | { status: "disabled" };
 
+type RecordingOrigin = { artist: string; title: string };
+type OriginTagResult = Exclude<MusicBrainzTagResult, { status: "ok" }>
+  | { status: "ok"; tags: MusicBrainzTag[]; origin: RecordingOrigin };
+
 class MusicBrainzError extends Error {}
 
 let requests = Promise.resolve();
@@ -170,7 +174,28 @@ async function search(entity: "recording" | "artist", query: string, getForSong:
   return match ? mbid(object(match).id) : undefined;
 }
 
-export async function fetchTags(artist: string, title: string): Promise<MusicBrainzTagResult> {
+function readRecordingOrigin(recording: Record<string, unknown>): RecordingOrigin {
+  const { title, "artist-credit": credits } = recording;
+  if (typeof title !== "string" || !title.trim() || !Array.isArray(credits) || !credits.length) {
+    throw new MusicBrainzError("원곡 응답 형식이 올바르지 않습니다.");
+  }
+  const artist = credits.map((value, index) => {
+    const credit = object(value);
+    const name = credit.name ?? object(credit.artist).name;
+    if (typeof name !== "string" || !name.trim()) {
+      throw new MusicBrainzError("가수 응답 형식이 올바르지 않습니다.");
+    }
+    const join = index === credits.length - 1 ? "" : (credit.joinphrase ?? " & ");
+    if (typeof join !== "string") throw new MusicBrainzError("가수 응답 형식이 올바르지 않습니다.");
+    return name + join;
+  }).join("");
+  return { artist, title };
+}
+
+export function fetchTags(artist: string, title: string): Promise<MusicBrainzTagResult>;
+export function fetchTags(artist: string, title: string, options: { includeOrigin: true }): Promise<OriginTagResult>;
+export async function fetchTags(artist: string, title: string, { includeOrigin = false } = {}):
+  Promise<MusicBrainzTagResult | OriginTagResult> {
   const contact = getMusicBrainzContact();
   if (!contact) {
     if (!warnedAboutContact) {
@@ -208,14 +233,16 @@ export async function fetchTags(artist: string, title: string): Promise<MusicBra
     if (!recordingId) return { status: "not_found" };
 
     const recording = object(await getForSong(`recording/${recordingId}`, { inc: "genres+tags+artist-credits" }));
+    const origin = includeOrigin ? readRecordingOrigin(recording) : undefined;
     const candidates = tagCandidates(recording);
-    if (candidates.length) return { status: "ok", tags: candidates };
+    if (candidates.length) return origin ? { status: "ok", tags: candidates, origin } : { status: "ok", tags: candidates };
 
     const credits = recording["artist-credit"];
     if (!Array.isArray(credits)) throw new MusicBrainzError("가수 응답 형식이 올바르지 않습니다.");
     if (credits.length === 0) return { status: "not_found" };
     const artistId = mbid(object(object(credits[0]).artist).id);
     const artistTags = tagCandidates(object(await getForSong(`artist/${artistId}`, { inc: "genres+tags" })));
+    if (origin) return { status: "ok", tags: artistTags, origin };
     return artistTags.length ? { status: "ok", tags: artistTags } : { status: "not_found" };
   } catch (error) {
     // 네트워크 및 JSON 오류에는 요청 정보나 외부 응답 본문이 섞일 수 있다.

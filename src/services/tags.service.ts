@@ -1,14 +1,19 @@
 import { prisma } from "../config/prisma.js";
 import type { Song } from "../generated/prisma/client.js";
 import { AppError } from "../utils/AppError.js";
+import { extractOriginCandidates, isCoverTitle, videoOriginCandidates, type OriginCandidate } from "./cover.service.js";
 import { fetchTags, type MusicBrainzTag } from "./musicbrainz.service.js";
+import { getVideoInfo } from "./youtube-info.service.js";
 import { fetchTopicTags } from "./youtube-topics.service.js";
 
 const maxTagLength = 30;
 const maxTagsPerSong = 5;
+const maxOriginCandidates = 3;
+const coverTagName = "cover";
 
 type WeightedTag = { name: string; weight: number };
-type SavedTags = { song: Omit<Song, "tagsFetchedAt">; tagCount: number };
+type SavedTags = { song: Omit<Song, "tagsFetchedAt" | "originalArtist" | "originalTitle">; tagCount: number };
+type ReplaceOptions = { clearSource?: string; coverOrigin?: OriginCandidate | null };
 
 export function normalizeTagName(value: string) {
   return value.normalize("NFKC").toLowerCase().trim();
@@ -31,15 +36,14 @@ function selectTags(candidates: MusicBrainzTag[]): WeightedTag[] {
 }
 
 export function replaceSongTags(
-  songId: number, source: string, tags: WeightedTag[], options?: { clearSource?: string; recordFetchedAt?: true },
+  songId: number, source: string, tags: WeightedTag[], options?: ReplaceOptions & { recordFetchedAt?: true },
 ): Promise<SavedTags>;
 export function replaceSongTags(
   songId: number, source: "youtube", tags: WeightedTag[], options: { recordFetchedAt: false },
 ): Promise<{ tagCount: number } | null>;
 export async function replaceSongTags(
-  songId: number, source: string, tags: WeightedTag[], { clearSource, recordFetchedAt = true }: {
-    clearSource?: string; recordFetchedAt?: boolean;
-  } = {},
+  songId: number, source: string, tags: WeightedTag[],
+  { clearSource, coverOrigin, recordFetchedAt = true }: ReplaceOptions & { recordFetchedAt?: boolean } = {},
 ) {
   return prisma.$transaction(async (tx) => {
     if (!recordFetchedAt) {
@@ -56,35 +60,85 @@ export async function replaceSongTags(
 
     // 조회 시각을 기록하는 UPDATE가 곡 행을 잠근다.
     const song = recordFetchedAt
-      ? await tx.song.update({ where: { id: songId }, data: { tagsFetchedAt: new Date() }, omit: { tagsFetchedAt: true } })
+      ? await tx.song.update({
+        where: { id: songId },
+        data: {
+          tagsFetchedAt: new Date(),
+          originalArtist: coverOrigin?.artist ?? null,
+          originalTitle: coverOrigin?.title ?? null,
+          ...(coverOrigin === undefined && { songTags: { deleteMany: { source: "rule" } } }),
+        },
+        omit: { tagsFetchedAt: true, originalArtist: true, originalTitle: true },
+      })
       : undefined;
-    await tx.songTag.deleteMany({ where: { songId, source } });
-    if (clearSource) await tx.songTag.deleteMany({ where: { songId, source: clearSource } });
+    if (coverOrigin !== undefined) {
+      await tx.songTag.deleteMany({
+        where: { songId, OR: [{ source: { in: ["musicbrainz", "youtube"] } }, { tag: { name: coverTagName } }] },
+      });
+    } else {
+      await tx.songTag.deleteMany({ where: { songId, source } });
+      if (clearSource) await tx.songTag.deleteMany({ where: { songId, source: clearSource } });
+    }
 
     // 겹치는 태그를 저장하는 트랜잭션끼리 같은 순서로 잠금을 획득한다.
     const rows = [];
-    const byName = [...tags].sort((a, b) => a.name < b.name ? -1 : 1);
-    for (const { name, weight } of byName) {
+    const sourcedTags = tags.map((tag) => ({ ...tag, source }));
+    if (coverOrigin !== undefined) sourcedTags.push({ name: coverTagName, weight: 1, source: "rule" });
+    sourcedTags.sort((a, b) => a.name < b.name ? -1 : 1);
+    for (const { name, weight, source: tagSource } of sourcedTags) {
       const { id: tagId } = await tx.tag.upsert({
         where: { name },
         create: { name },
         update: { name },
         select: { id: true },
       });
-      rows.push({ songId, tagId, weight, source });
+      rows.push({ songId, tagId, weight, source: tagSource });
     }
     // 다른 source에서 이미 붙인 태그는 기존 연결을 보존한다.
-    const tagCount = rows.length ? (await tx.songTag.createMany({ data: rows, skipDuplicates: true })).count : 0;
+    const savedCount = rows.length ? (await tx.songTag.createMany({ data: rows, skipDuplicates: true })).count : 0;
+    const tagCount = savedCount - Number(coverOrigin !== undefined);
     return song ? { song, tagCount } : { tagCount };
   });
 }
 
-export async function refreshSongTags(songId: number) {
+async function* findOriginCandidates({ title, artist, videoId }: Pick<Song, "title" | "artist" | "videoId">) {
+  const origin = extractOriginCandidates(title, artist);
+  yield* origin.candidates;
+  const info = await getVideoInfo(videoId);
+  if (info) yield* videoOriginCandidates(info, origin);
+}
+
+async function refreshCoverTags(
+  songId: number, song: Pick<Song, "title" | "artist" | "videoId">,
+  onOriginCandidate?: (candidate: OriginCandidate) => void,
+) {
+  const tried = new Set<string>();
+  for await (const candidate of findOriginCandidates(song)) {
+    if (!candidate.artist || !candidate.title) continue;
+    const key = JSON.stringify([candidate.artist, candidate.title].map((value) => normalizeTagName(value).replace(/\s+/g, "")));
+    if (tried.has(key)) continue;
+    tried.add(key);
+    onOriginCandidate?.(candidate);
+    const result = await fetchTags(candidate.artist, candidate.title, { includeOrigin: true });
+    if (result.status === "failed" || result.status === "disabled") return result;
+    if (result.status === "ok") {
+      const tags = selectTags(result.tags.filter(({ name }) => normalizeTagName(name) !== coverTagName));
+      const saved = await replaceSongTags(songId, "musicbrainz", tags, { coverOrigin: result.origin });
+      return { status: "ok" as const, original: result.origin, ...saved };
+    }
+    if (tried.size === maxOriginCandidates) break;
+  }
+  const saved = await replaceSongTags(songId, "musicbrainz", [], { coverOrigin: null });
+  return { status: "not_found" as const, original: null, ...saved };
+}
+
+export async function refreshSongTags(songId: number, onOriginCandidate?: (candidate: OriginCandidate) => void) {
   const song = await prisma.song.findUnique({
     where: { id: songId },
     select: { artist: true, title: true, videoId: true },
   });
   if (!song) throw new AppError(404, "NOT_FOUND", "곡을 찾을 수 없습니다.");
+  if (isCoverTitle(song.title)) return refreshCoverTags(songId, song, onOriginCandidate);
 
   const result = await fetchTags(song.artist, song.title);
   if (result.status === "disabled") return result;
@@ -122,9 +176,13 @@ export async function getTagsForSongs(songIds: number[]) {
   const rows = await prisma.songTag.findMany({
     where: { songId: { in: [...tags.keys()] } },
     orderBy: [{ weight: "desc" }, { tag: { name: "asc" } }],
-    select: { songId: true, tag: { select: { name: true } } },
+    select: { songId: true, source: true, tag: { select: { name: true } } },
   });
-  for (const { songId, tag } of rows) tags.get(songId)!.push(tag.name);
+  for (const { songId, source, tag } of rows) {
+    const songTags = tags.get(songId)!;
+    if (source === "rule" && tag.name === coverTagName) songTags.unshift(tag.name);
+    else songTags.push(tag.name);
+  }
   return tags;
 }
 
