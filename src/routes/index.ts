@@ -5,6 +5,7 @@ import { tagsRouter } from "./tags.routes.js";
 import { playlistsRouter } from "./playlists.routes.js";
 import { reviewsRouter, songReviewsRouter } from "./reviews.routes.js";
 import { recommendationsRouter } from "./recommendations.routes.js";
+import { youtubeRouter } from "./youtube.routes.js";
 
 export const apiRouter = Router();
 apiRouter.use("/auth", authRouter);
@@ -14,3 +15,4 @@ apiRouter.use("/tags", tagsRouter);
 apiRouter.use("/playlists", playlistsRouter);
 apiRouter.use("/reviews", reviewsRouter);
 apiRouter.use("/recommendations", recommendationsRouter);
+apiRouter.use("/youtube", youtubeRouter);

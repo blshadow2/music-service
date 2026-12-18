@@ -196,3 +196,15 @@ GET {{baseUrl}}/api/songs?tag=cover
 # 41번 응답에서 조회할 곡의 id로 바꾼다.
 @coverSongId = 20
 GET {{baseUrl}}/api/songs/{{coverSongId}}
+
+### 43. 내 플레이리스트의 YouTube 내보내기 사전 확인 → 204
+# 로그인 후 곡이 있는 내 플레이리스트의 id를 넣는다.
+@exportPlaylistId = 1
+GET {{baseUrl}}/api/youtube/export/{{exportPlaylistId}}/check
+
+### 44. YouTube 내보내기 시작 → 302 (Google 동의 주소)
+# @no-redirect
+GET {{baseUrl}}/api/youtube/export/{{exportPlaylistId}}/start
+
+### 45. 브라우저에서 Google 동의를 마친 후 같은 로그인 세션에서 결과 조회 → 200, 다시 조회 → 404
+GET {{baseUrl}}/api/youtube/export/result
